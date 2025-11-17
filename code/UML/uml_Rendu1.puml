@@ -68,7 +68,7 @@ package model{
 }
 
 ' --- PACKAGE VIEW ---
-package view"{
+package view{
 
     class MainFrame {
         - title : String
