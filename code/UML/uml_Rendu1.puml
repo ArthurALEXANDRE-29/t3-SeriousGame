@@ -1,27 +1,115 @@
 @startuml
 'https://plantuml.com/class-diagram
+skinparam style strictuml
+skinparam classAttributeIconSize 0
+skinparam classFontStyle Bold
+hide enum methods
+hide interface attributes
 
-abstract class AbstractList
-abstract AbstractCollection
-interface List
-interface Collection
 
-List <|-- AbstractList
-Collection <|-- AbstractCollection
+@startuml
 
-Collection <|- List
-AbstractCollection <|- AbstractList
-AbstractList <|-- ArrayList
+' --- PACKAGE MODEL ---
+package model{
 
-class ArrayList {
-Object[] elementData
-size()
+    class Game {
+        - state : GameState
+        - turnIndex : int
+        - difficulty : int
+        + startGame()
+        + playNextTurn()
+    }
+
+    class Player {
+        - name : String
+        - score : int
+        - isHuman : boolean
+        + placeShips()
+        + shoot()
+    }
+
+    interface ShootingStrategy {
+        + chooseTarget(Grid) : Coordinate
+    }
+
+    class Grid {
+        - width : int
+        - height : int
+        - isIslandMode : boolean
+        + getCell(x, y) : Cell
+        + receiveShot(Coordinate) : boolean
+    }
+
+    class Cell {
+        - x : int
+        - y : int
+        - status : CellStatus
+        - hasTrap : boolean
+    }
+
+    abstract class AbstractShip {
+        - size : int
+        - isSunk : boolean
+        - orientation : Orientation
+    }
+
+    class Inventory {
+        - bombs : int
+        - sonars : int
+        - traps : int
+    }
+
+    Game "1" *-- "2" Player
+    Player "1" *-- "1" Grid
+    Player "1" *-- "1" Inventory
+    Player ..> ShootingStrategy
+    Grid "1" *-- "*" Cell
+    Grid "1" o-- "*" AbstractShip
 }
 
-enum TimeUnit {
-DAYS
-HOURS
-MINUTES
+' --- PACKAGE VIEW ---
+package view"{
+
+    class MainFrame {
+        - title : String
+        + showView(String)
+    }
+
+    class GamePanel {
+        - infoLabel : JLabel
+        + updateGrid()
+        + showMessage(String)
+    }
+
+    class GridPanel {
+        - buttonGrid : JButton[][]
+        + highlightCell(x, y, Color)
+    }
+
+    class ConfigPanel {
+        - sizeSelector : JSlider
+        - modeIslandBox : JCheckBox
+    }
+
+    MainFrame *-- GamePanel
+    MainFrame *-- ConfigPanel
+    GamePanel *-- "2" GridPanel
 }
+
+' --- PACKAGE CONTROLLER ---
+package controller {
+
+    class GameController {
+        + onCellClicked(x, y)
+        + onWeaponSelected(WeaponType)
+        + onRestartGame()
+    }
+
+    GameController --> Game : modifie >
+    GameController --> MainFrame : met à jour >
+}
+
+' --- LIENS MVC ---
+Game ..> GamePanel : notifie (Observer)
 
 @enduml
