@@ -4,6 +4,8 @@ skinparam classFontStyle Bold
 skinparam style strictuml
 hide empty members
 
+title Conception UML - Bataille Navale Complète
+
 package modele
 {
     interface Observateur <<interface>>
@@ -35,11 +37,12 @@ package modele
         {
             - enCours: Boolean
             + <<create>> Partie()
-            + configurerPartie(taille: Integer, modeIle: Boolean)
+            + configurerPartie(config: ConfigurationJeu)
             + lancerPartie()
             + jouerTour(x: Integer, y: Integer)
             + passerTour()
             + estFinie(): Boolean
+            + getVainqueur(): Joueur
 
             ' Implémentation Observable
             + ajouterObservateur(o: Observateur)
@@ -59,8 +62,9 @@ package modele
         {
             - taille: Integer
             + <<create>> Grille(taille: Integer)
-            + placerNavire(x: Integer, y: Integer, vertical: Boolean)
-            + recevoirTir(x: Integer, y: Integer): Boolean
+            + placerNavire(n: Navire, x: Integer, y: Integer, vertical: Boolean): Boolean
+            + placerPiege(p: Piege, x: Integer, y: Integer): Boolean
+            + recevoirTir(x: Integer, y: Integer, arme: Arme): Boolean
             + estDansGrille(x: Integer, y: Integer): Boolean
         }
 
@@ -77,7 +81,7 @@ package modele
         class Case
         {
             + <<create>> Case(x: Integer, y: Integer)
-            + resoudreTir()
+            + resoudreTir(arme: Arme)
             + setEstIle(estIle: Boolean)
         }
     }
@@ -92,27 +96,11 @@ package modele
             + toucher()
             + estCoule(): Boolean
         }
-        ' Héritage simplifié pour lisibilité, ajouter les autres classes si nécessaire
         class PorteAvion extends Navire
-        {
-             + <<create>> PorteAvion()
-        }
         class Croiseur extends Navire
-        {
-             + <<create>> Croiseur()
-        }
         class ContreTorpilleur extends Navire
-        {
-            + <<create>> ContreTorpilleur()
-        }
         class Torpilleur extends Navire
-        {
-            + <<create>> Torpilleur()
-        }
         class SousMarin extends Navire
-        {
-            + <<create>> SousMarin()
-        }
     }
 
     package joueur
@@ -132,129 +120,143 @@ package modele
            - nbTornades: Integer
            - nbTrousNoirs: Integer
            + <<create>> Inventaire()
-           + consommerArme(): Boolean
+           + consommerArme(arme: Arme): Boolean
         }
 
         interface StrategieTir <<interface>>
         {
-            + {abstract} choisirCible(): Coordonnee
+            + {abstract} choisirCible(memoire: Grille): Coordonnee
         }
 
         class StrategieAleatoire implements StrategieTir
-        {
-            + choisirCible(): Coordonnee
-        }
         class StrategieIntelligente implements StrategieTir
-        {
-            + choisirCible(): Coordonnee
-        }
     }
 
     package arme
     {
         interface Arme <<interface>>
         {
-            + {abstract} utiliser(x: Integer, y: Integer)
+            + {abstract} utiliser(g: Grille, x: Integer, y: Integer)
         }
         class MissileStandard implements Arme
-        {
-            + utiliser(x: Integer, y: Integer)
-        }
         class Bombe implements Arme
-        {
-            + utiliser(x: Integer, y: Integer)
-        }
         class Sonar implements Arme
-        {
-            + utiliser(x: Integer, y: Integer)
-        }
     }
 
     package piege
     {
         interface Piege <<interface>>
         {
-            + {abstract} declencher()
+            + {abstract} declencher(p: Partie)
         }
         class TrouNoir implements Piege
-        {
-            + declencher()
-        }
         class Tornade implements Piege
-        {
-            + declencher()
-        }
     }
 }
 
 package vue
 {
-    class FenetrePrincipale
+    class FenetrePrincipale extends javax.swing.JFrame
     {
         + <<create>> FenetrePrincipale()
         + afficherEcran(nom: String)
     }
 
-    class EcranJeu implements modele.Observateur
+    class EcranConfiguration extends javax.swing.JPanel
+    {
+        + <<create>> EcranConfiguration()
+        + getParametres(): ConfigurationJeu
+    }
+
+    class EcranPlacement extends javax.swing.JPanel
+    {
+        + <<create>> EcranPlacement()
+        + getGrillePlacement(): Grille
+    }
+
+    class EcranJeu extends javax.swing.JPanel implements modele.Observateur
     {
         + <<create>> EcranJeu()
         + miseAJour()
         + afficherMessage(msg: String)
     }
 
-    class PanneauGrille
+    class EcranFinPartie extends javax.swing.JPanel
+    {
+        + <<create>> EcranFinPartie()
+        + afficherVainqueur(nom: String)
+    }
+
+    class PanneauGrille extends javax.swing.JPanel
     {
         + <<create>> PanneauGrille()
-        + dessinerCase(x: Integer, y: Integer)
+        + dessinerCase(x: Integer, y: Integer, e: EtatCase)
     }
 }
 
 package controleur
 {
+    class ControleurPrincipal
+    {
+        + <<create>> ControleurPrincipal()
+        + lancerApplication()
+    }
+
+    class ControleurConfiguration
+    {
+        + <<create>> ControleurConfiguration(p: Partie)
+        + validerConfiguration()
+    }
+
     class ControleurJeu
     {
-        + <<create>> ControleurJeu()
+        + <<create>> ControleurJeu(p: Partie)
         + gererClicCase(x: Integer, y: Integer)
         + gererChoixArme()
     }
-
-    class Main
-    {
-        + {static} main(args: String[*])
-    }
 }
 
-' --- RELATIONS ET ASSOCIATIONS (Respect strict syntaxe Page 3-5) ---
+' --- RELATIONS ET ASSOCIATIONS ---
 
-' Relations MVC principales
-controleur.Main ..> vue.FenetrePrincipale : <<instantiate>> >
+' Relations CONTROLEUR (Le chef d'orchestre)
+controleur.ControleurPrincipal "1" --> "1\n - m_fenetre" vue.FenetrePrincipale : gère >
+controleur.ControleurPrincipal "1" --> "1\n - m_partie" modele.jeu.Partie : instancie >
+controleur.ControleurPrincipal ..> controleur.ControleurConfiguration : crée >
+controleur.ControleurPrincipal ..> controleur.ControleurJeu : crée >
+
+controleur.ControleurConfiguration ..> vue.EcranConfiguration : écoute >
+controleur.ControleurConfiguration ..> modele.jeu.ConfigurationJeu : crée >
+
 controleur.ControleurJeu "1" --> "1\n - m_partie" modele.jeu.Partie : pilote >
-controleur.ControleurJeu "1" --> "1\n - m_ecranJeu" vue.EcranJeu : met à jour >
+controleur.ControleurJeu ..> vue.EcranJeu : met à jour >
 
-' Relations Vue
+' Relations VUE (Structure)
+vue.FenetrePrincipale "1" *--> "1\n - m_ecranConfig" vue.EcranConfiguration : contient >
+vue.FenetrePrincipale "1" *--> "1\n - m_ecranPlacement" vue.EcranPlacement : contient >
 vue.FenetrePrincipale "1" *--> "1\n - m_ecranJeu" vue.EcranJeu : contient >
-vue.EcranJeu "1" *--> "2\n - m_panneaux" vue.PanneauGrille : est composé de >
-vue.EcranJeu ..> modele.jeu.Partie : lit état >
+vue.FenetrePrincipale "1" *--> "1\n - m_ecranFin" vue.EcranFinPartie : contient >
 
-' Relations Modèle - Jeu
+vue.EcranJeu "1" *--> "2\n - m_panneaux" vue.PanneauGrille : composé de >
+vue.EcranPlacement "1" *--> "1\n - m_panneau" vue.PanneauGrille : composé de >
+vue.EcranJeu ..> modele.jeu.Partie : lit l'état >
+
+' Relations MODELE (Logique)
 modele.jeu.Partie "1" *--> "1\n - m_config" modele.jeu.ConfigurationJeu : utilise >
-modele.jeu.Partie "1" *--> "2\n - m_joueurs" modele.joueur.Joueur : est jouée par >
+modele.jeu.Partie "1" *--> "2\n - m_joueurs" modele.joueur.Joueur : joué par >
 modele.jeu.Partie o..> "*\n - m_observateurs" modele.Observateur : notifie >
 
-' Relations Modèle - Joueur
 modele.joueur.Joueur "1" *--> "1\n - m_grille" modele.jeu.Grille : possède >
 modele.joueur.Joueur "1" *--> "1\n - m_inventaire" modele.joueur.Inventaire : gère >
-modele.joueur.Joueur "1" *--> "1\n - m_strategie" modele.joueur.StrategieTir : réfléchit via >
+modele.joueur.Joueur "1" *--> "1\n - m_strategie" modele.joueur.StrategieTir : utilise >
 
-' Relations Modèle - Grille et Cases
 modele.jeu.Grille "1" *--> "36..100\n - m_cases" modele.jeu.Case : contient >
 modele.jeu.Case "1" --> "1\n - m_etat" modele.jeu.EtatCase : a pour état >
 modele.jeu.Case "1" o--> "0..1\n - m_navire" modele.navire.Navire : contient >
 modele.jeu.Case "1" o--> "0..1\n - m_piege" modele.piege.Piege : cache >
-modele.jeu.Case "1" --> "1\n - m_coordonnee" modele.Coordonnee : est située à >
+modele.jeu.Case "1" --> "1\n - m_coordonnee" modele.Coordonnee : situé à >
 
-' Relations Stratégie et Armes (Dépendances simples)
-modele.joueur.StrategieTir ..> modele.jeu.Grille : analyse >
-modele.arme.Arme ..> modele.jeu.Grille : modifie >
+' Relations de dépendance (Logique métier)
+modele.arme.Arme ..> modele.jeu.Grille : affecte >
+modele.joueur.Inventaire ..> modele.arme.Arme : stocke type >
 
 @enduml
