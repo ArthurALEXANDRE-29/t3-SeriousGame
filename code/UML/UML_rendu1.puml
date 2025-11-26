@@ -62,7 +62,8 @@ package modele
         {
             - taille: Integer
             + <<create>> Grille(taille: Integer)
-            + placerNavire(n: Navire, x: Integer, y: Integer, vertical: Boolean): Boolean
+            + initialiserGrille()
+            + placerNavire(navire: Navire, depart: Integer, vertical: Boolean): Boolean
             + placerPiege(p: Piege, x: Integer, y: Integer): Boolean
             + recevoirTir(x: Integer, y: Integer, arme: Arme): Boolean
             + estDansGrille(x: Integer, y: Integer): Boolean
@@ -70,19 +71,27 @@ package modele
 
         enum EtatCase <<enumerate>>
         {
+            INCONNUE
             EAU
             NAV_INTACT
             NAV_TOUCHE
             NAV_COULE
             TIR_MANQUE
-            ILE
         }
 
         class Case
         {
+            # x : Integer
+            # y : Integer
+            - aEteVisee: Boolean
             + <<create>> Case(x: Integer, y: Integer)
-            + resoudreTir(arme: Arme)
-            + setEstIle(estIle: Boolean)
+            + recevoirTir() : EtatCase
+            + aEteVisee(): Boolean
+
+            + getEtat(estProprietaire : Boolean) : EtatCase
+            + setNavire(navire: Navire)
+            + getNavire(): Navire
+            + getCoordonnee(): Coordonnee
         }
     }
 
@@ -91,16 +100,37 @@ package modele
         abstract class Navire <<abstract>>
         {
             # taille: Integer
-            # estCoule: Boolean
-            + <<create>> Navire(taille: Integer)
-            + toucher()
+            - pointsDeVie: Integer
+            # nom : String
+            + <<create>> Navire(taille: Integer, nom: String)
+            + recevoirDegats()
             + estCoule(): Boolean
+
+            + getTaille(): Integer
+            + getNom(): String
+            + getPointsDeVie(): Integer
+            + toString(): String
         }
         class PorteAvion extends Navire
+        {
+            + <<create>> PorteAvion()
+        }
         class Croiseur extends Navire
+        {
+            + <<create>> Croiseur()
+        }
         class ContreTorpilleur extends Navire
-        class Torpilleur extends Navire
+        {
+            + <<create>> ContreTorpilleur()
+        }
         class SousMarin extends Navire
+        {
+            + <<create>> SousMarin()
+        }
+        class Torpilleur extends Navire
+        {
+            + <<create>> Torpilleur()
+        }
     }
 
     package joueur
