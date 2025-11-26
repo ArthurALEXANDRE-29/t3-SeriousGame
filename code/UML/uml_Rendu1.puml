@@ -1,115 +1,262 @@
 @startuml
-'https://plantuml.com/class-diagram
-skinparam style strictuml
 skinparam classAttributeIconSize 0
 skinparam classFontStyle Bold
-hide enum methods
-hide interface attributes
+skinparam style strictuml
+hide empty members
 
+title Conception UML - Bataille Navale Complète
 
-@startuml
-
-' --- PACKAGE MODEL ---
-package model{
-
-    class Game {
-        - state : GameState
-        - turnIndex : int
-        - difficulty : int
-        + startGame()
-        + playNextTurn()
+package modele
+{
+    interface Observateur <<interface>>
+    {
+        + {abstract} miseAJour()
     }
 
-    class Player {
-        - name : String
-        - score : int
-        - isHuman : boolean
-        + placeShips()
-        + shoot()
+    interface Observable <<interface>>
+    {
+        + {abstract} ajouterObservateur(o: Observateur)
+        + {abstract} supprimerObservateur(o: Observateur)
+        + {abstract} notifierObservateurs()
     }
 
-    interface ShootingStrategy {
-        + chooseTarget(Grid) : Coordinate
+    class Coordonnee
+    {
+        - x: Integer
+        - y: Integer
+        + <<create>> Coordonnee(x: Integer, y: Integer)
+        + getX(): Integer
+        + getY(): Integer
+        + equals(o: Object): Boolean
+        + toString(): String
     }
 
-    class Grid {
-        - width : int
-        - height : int
-        - isIslandMode : boolean
-        + getCell(x, y) : Cell
-        + receiveShot(Coordinate) : boolean
+    package jeu
+    {
+        class Partie implements modele.Observable
+        {
+            - enCours: Boolean
+            + <<create>> Partie()
+            + configurerPartie(config: ConfigurationJeu)
+            + lancerPartie()
+            + jouerTour(x: Integer, y: Integer)
+            + passerTour()
+            + estFinie(): Boolean
+            + getVainqueur(): Joueur
+
+            ' Implémentation Observable
+            + ajouterObservateur(o: Observateur)
+            + supprimerObservateur(o: Observateur)
+            + notifierObservateurs()
+        }
+
+        class ConfigurationJeu
+        {
+            - tailleGrille: Integer
+            - modeIleActive: Boolean
+            - niveauIA: Integer
+            + <<create>> ConfigurationJeu()
+        }
+
+        class Grille
+        {
+            - taille: Integer
+            + <<create>> Grille(taille: Integer)
+            + placerNavire(n: Navire, x: Integer, y: Integer, vertical: Boolean): Boolean
+            + placerPiege(p: Piege, x: Integer, y: Integer): Boolean
+            + recevoirTir(x: Integer, y: Integer, arme: Arme): Boolean
+            + estDansGrille(x: Integer, y: Integer): Boolean
+        }
+
+        enum EtatCase <<enumerate>>
+        {
+            EAU
+            NAV_INTACT
+            NAV_TOUCHE
+            NAV_COULE
+            TIR_MANQUE
+            ILE
+        }
+
+        class Case
+        {
+            + <<create>> Case(x: Integer, y: Integer)
+            + resoudreTir(arme: Arme)
+            + setEstIle(estIle: Boolean)
+        }
     }
 
-    class Cell {
-        - x : int
-        - y : int
-        - status : CellStatus
-        - hasTrap : boolean
+    package navire
+    {
+        abstract class Navire <<abstract>>
+        {
+            # taille: Integer
+            # estCoule: Boolean
+            + <<create>> Navire(taille: Integer)
+            + toucher()
+            + estCoule(): Boolean
+        }
+        class PorteAvion extends Navire
+        class Croiseur extends Navire
+        class ContreTorpilleur extends Navire
+        class Torpilleur extends Navire
+        class SousMarin extends Navire
     }
 
-    abstract class AbstractShip {
-        - size : int
-        - isSunk : boolean
-        - orientation : Orientation
+    package joueur
+    {
+        class Joueur
+        {
+            - nom: String
+            + <<create>> Joueur(nom: String)
+            + placerFlotteAuto()
+            + jouer()
+        }
+
+        class Inventaire
+        {
+           - nbBombes: Integer
+           - nbSonars: Integer
+           - nbTornades: Integer
+           - nbTrousNoirs: Integer
+           + <<create>> Inventaire()
+           + consommerArme(arme: Arme): Boolean
+        }
+
+        interface StrategieTir <<interface>>
+        {
+            + {abstract} choisirCible(memoire: Grille): Coordonnee
+        }
+
+        class StrategieAleatoire implements StrategieTir
+        class StrategieIntelligente implements StrategieTir
     }
 
-    class Inventory {
-        - bombs : int
-        - sonars : int
-        - traps : int
+    package arme
+    {
+        interface Arme <<interface>>
+        {
+            + {abstract} utiliser(g: Grille, x: Integer, y: Integer)
+        }
+        class MissileStandard implements Arme
+        class Bombe implements Arme
+        class Sonar implements Arme
     }
 
-    Game "1" *-- "2" Player
-    Player "1" *-- "1" Grid
-    Player "1" *-- "1" Inventory
-    Player ..> ShootingStrategy
-    Grid "1" *-- "*" Cell
-    Grid "1" o-- "*" AbstractShip
+    package piege
+    {
+        interface Piege <<interface>>
+        {
+            + {abstract} declencher(p: Partie)
+        }
+        class TrouNoir implements Piege
+        class Tornade implements Piege
+    }
 }
 
-' --- PACKAGE VIEW ---
-package view{
-
-    class MainFrame {
-        - title : String
-        + showView(String)
+package vue
+{
+    class FenetrePrincipale extends javax.swing.JFrame
+    {
+        + <<create>> FenetrePrincipale()
+        + afficherEcran(nom: String)
     }
 
-    class GamePanel {
-        - infoLabel : JLabel
-        + updateGrid()
-        + showMessage(String)
+    class EcranConfiguration extends javax.swing.JPanel
+    {
+        + <<create>> EcranConfiguration()
+        + getParametres(): ConfigurationJeu
     }
 
-    class GridPanel {
-        - buttonGrid : JButton[][]
-        + highlightCell(x, y, Color)
+    class EcranPlacement extends javax.swing.JPanel
+    {
+        + <<create>> EcranPlacement()
+        + getGrillePlacement(): Grille
     }
 
-    class ConfigPanel {
-        - sizeSelector : JSlider
-        - modeIslandBox : JCheckBox
+    class EcranJeu extends javax.swing.JPanel implements modele.Observateur
+    {
+        + <<create>> EcranJeu()
+        + miseAJour()
+        + afficherMessage(msg: String)
     }
 
-    MainFrame *-- GamePanel
-    MainFrame *-- ConfigPanel
-    GamePanel *-- "2" GridPanel
+    class EcranFinPartie extends javax.swing.JPanel
+    {
+        + <<create>> EcranFinPartie()
+        + afficherVainqueur(nom: String)
+    }
+
+    class PanneauGrille extends javax.swing.JPanel
+    {
+        + <<create>> PanneauGrille()
+        + dessinerCase(x: Integer, y: Integer, e: EtatCase)
+    }
 }
 
-' --- PACKAGE CONTROLLER ---
-package controller {
-
-    class GameController {
-        + onCellClicked(x, y)
-        + onWeaponSelected(WeaponType)
-        + onRestartGame()
+package controleur
+{
+    class ControleurPrincipal
+    {
+        + <<create>> ControleurPrincipal()
+        + lancerApplication()
     }
 
-    GameController --> Game : modifie >
-    GameController --> MainFrame : met à jour >
+    class ControleurConfiguration
+    {
+        + <<create>> ControleurConfiguration(p: Partie)
+        + validerConfiguration()
+    }
+
+    class ControleurJeu
+    {
+        + <<create>> ControleurJeu(p: Partie)
+        + gererClicCase(x: Integer, y: Integer)
+        + gererChoixArme()
+    }
 }
 
-' --- LIENS MVC ---
-Game ..> GamePanel : notifie (Observer)
+' --- RELATIONS ET ASSOCIATIONS ---
+
+' Relations CONTROLEUR (Le chef d'orchestre)
+controleur.ControleurPrincipal "1" --> "1\n - m_fenetre" vue.FenetrePrincipale : gère >
+controleur.ControleurPrincipal "1" --> "1\n - m_partie" modele.jeu.Partie : instancie >
+controleur.ControleurPrincipal ..> controleur.ControleurConfiguration : crée >
+controleur.ControleurPrincipal ..> controleur.ControleurJeu : crée >
+
+controleur.ControleurConfiguration ..> vue.EcranConfiguration : écoute >
+controleur.ControleurConfiguration ..> modele.jeu.ConfigurationJeu : crée >
+
+controleur.ControleurJeu "1" --> "1\n - m_partie" modele.jeu.Partie : pilote >
+controleur.ControleurJeu ..> vue.EcranJeu : met à jour >
+
+' Relations VUE (Structure)
+vue.FenetrePrincipale "1" *--> "1\n - m_ecranConfig" vue.EcranConfiguration : contient >
+vue.FenetrePrincipale "1" *--> "1\n - m_ecranPlacement" vue.EcranPlacement : contient >
+vue.FenetrePrincipale "1" *--> "1\n - m_ecranJeu" vue.EcranJeu : contient >
+vue.FenetrePrincipale "1" *--> "1\n - m_ecranFin" vue.EcranFinPartie : contient >
+
+vue.EcranJeu "1" *--> "2\n - m_panneaux" vue.PanneauGrille : composé de >
+vue.EcranPlacement "1" *--> "1\n - m_panneau" vue.PanneauGrille : composé de >
+vue.EcranJeu ..> modele.jeu.Partie : lit l'état >
+
+' Relations MODELE (Logique)
+modele.jeu.Partie "1" *--> "1\n - m_config" modele.jeu.ConfigurationJeu : utilise >
+modele.jeu.Partie "1" *--> "2\n - m_joueurs" modele.joueur.Joueur : joué par >
+modele.jeu.Partie o..> "*\n - m_observateurs" modele.Observateur : notifie >
+
+modele.joueur.Joueur "1" *--> "1\n - m_grille" modele.jeu.Grille : possède >
+modele.joueur.Joueur "1" *--> "1\n - m_inventaire" modele.joueur.Inventaire : gère >
+modele.joueur.Joueur "1" *--> "1\n - m_strategie" modele.joueur.StrategieTir : utilise >
+
+modele.jeu.Grille "1" *--> "36..100\n - m_cases" modele.jeu.Case : contient >
+modele.jeu.Case "1" --> "1\n - m_etat" modele.jeu.EtatCase : a pour état >
+modele.jeu.Case "1" o--> "0..1\n - m_navire" modele.navire.Navire : contient >
+modele.jeu.Case "1" o--> "0..1\n - m_piege" modele.piege.Piege : cache >
+modele.jeu.Case "1" --> "1\n - m_coordonnee" modele.Coordonnee : situé à >
+
+' Relations de dépendance (Logique métier)
+modele.arme.Arme ..> modele.jeu.Grille : affecte >
+modele.joueur.Inventaire ..> modele.arme.Arme : stocke type >
 
 @enduml
