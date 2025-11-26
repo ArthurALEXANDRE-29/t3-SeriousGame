@@ -138,9 +138,15 @@ package modele
         class Joueur
         {
             - nom: String
+            - grille: Grille
+            - flotte : Navire[4]
             + <<create>> Joueur(nom: String)
+            + creerFlotte()
             + placerFlotteAuto()
             + jouer()
+            + aPerdu(): Boolean
+
+
         }
 
         class Inventaire
