@@ -1,4 +1,7 @@
 package modele.navire;
 
-public class PorteAvion {
+public class PorteAvion extends Navire {
+    public PorteAvion() {
+        super(5);
+    }
 }

@@ -1,4 +1,7 @@
 package modele.navire;
 
-public class ContreTorpilleur {
+public class ContreTorpilleur extends Navire {
+    public ContreTorpilleur() {
+        super(3);
+    }
 }

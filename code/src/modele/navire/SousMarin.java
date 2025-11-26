@@ -1,4 +1,7 @@
 package modele.navire;
 
-public class SousMarin {
+public class SousMarin extends Navire {
+    public SousMarin() {
+        super(3);
+    }
 }
