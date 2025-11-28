@@ -1,0 +1,263 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam classFontStyle Bold
+skinparam style strictuml
+hide empty members
+
+title Conception UML - Bataille Navale (MVC + Strategy + Observer)
+
+' --- PACKAGES ---
+
+package modele {
+
+    ' --- PATTERN OBSERVER ---
+    interface Observateur <<interface>> {
+        + {abstract} miseAJour()
+    }
+
+    interface Observable <<interface>> {
+        + {abstract} ajouterObservateur(o: Observateur)
+        + {abstract} supprimerObservateur(o: Observateur)
+        + {abstract} notifierObservateurs()
+    }
+
+    ' --- OBJETS DE VALEUR ---
+    class Coordonnee {
+        - x: Integer
+        - y: Integer
+        + <<create>> Coordonnee(x: Integer, y: Integer)
+        + getX(): Integer
+        + getY(): Integer
+        + equals(o: Object): Boolean
+        + toString(): String
+    }
+
+    ' --- LOGIQUE JEU ---
+    class ConfigurationJeu {
+        - tailleGrille: Integer
+        - modeIleActive: Boolean
+        - niveauIA: Integer
+        - configNavires: Map<TypeNavire, Integer>
+        - configArmes: Map<TypeArme, Integer>
+        + <<create>> ConfigurationJeu()
+        + getTaille(): Integer
+    }
+
+    class Partie implements modele.Observable {
+        - enCours: Boolean
+        - tourActuel: Integer
+        + <<create>> Partie()
+        + configurer(config: ConfigurationJeu)
+        + demarrerPartie()
+        + jouerCoup(c: Coordonnee, arme: TypeArme)
+        + passerTour()
+        + estFinie(): Boolean
+        + getVainqueur(): Joueur
+        + getJoueurCourant(): Joueur
+        + getJoueurAdverse(): Joueur
+    }
+
+    class Grille {
+        - taille: Integer
+        + <<create>> Grille(taille: Integer)
+        + placerNavire(n: Navire, c: Coordonnee, estVertical: Boolean): Boolean
+        + placerPiege(p: Piege, c: Coordonnee): Boolean
+        + recevoirTir(c: Coordonnee, arme: Arme): ResultatTir
+        + estDansGrille(c: Coordonnee): Boolean
+        + getCase(c: Coordonnee): Case
+    }
+
+    class Case {
+        - estIle: Boolean
+        - aEteTouchee: Boolean
+        + <<create>> Case(x: Integer, y: Integer)
+        + recevoirImpact(arme: Arme): ResultatTir
+        + setContenu(element: ElementGrille)
+        + getEtat(): EtatCase
+    }
+
+    enum EtatCase <<enumerate>> {
+        INCONNUE
+        EAU_TOUCHEE
+        NAVIRE_TOUCHE
+        NAVIRE_COULE
+        ILE_EXPLOREE
+    }
+
+    enum ResultatTir <<enumerate>> {
+        MANQUE
+        TOUCHE
+        COULE
+        EFFET_PIEGE
+    }
+
+    ' --- ENTITÉS GRILLE ---
+    abstract class ElementGrille <<abstract>> {
+        # coordonnee: Coordonnee
+        + {abstract} getType(): String
+    }
+
+    package navire {
+        enum TypeNavire <<enumerate>> {
+            PORTE_AVION
+            CROISEUR
+            CONTRE_TORPILLEUR
+            SOUS_MARIN
+            TORPILLEUR
+        }
+
+        abstract class Navire extends ElementGrille {
+            - taille: Integer
+            - pointsDeVie: Integer
+            - orientationVerticale: Boolean
+            + <<create>> Navire(t: TypeNavire)
+            + estCoule(): Boolean
+            + toucher()
+        }
+    }
+
+    package piege {
+        abstract class Piege extends ElementGrille {
+            + {abstract} declencherEffet(victime: Joueur, attaquant: Joueur)
+        }
+        class TrouNoir extends Piege {
+            + declencherEffet(victime: Joueur, attaquant: Joueur)
+        }
+        class Tornade extends Piege {
+            + declencherEffet(victime: Joueur, attaquant: Joueur)
+        }
+    }
+
+    package arme {
+        enum TypeArme <<enumerate>> {
+            MISSILE
+            BOMBE
+            SONAR
+        }
+
+        interface Arme <<interface>> {
+            + {abstract} utiliser(g: Grille, c: Coordonnee): ResultatTir
+            + {abstract} getZoneImpact(c: Coordonnee): List<Coordonnee>
+        }
+
+        class MissileStandard implements Arme
+        class Bombe implements Arme
+        class Sonar implements Arme
+    }
+
+    package joueur {
+        class Inventaire {
+           - munitions: Map<TypeArme, Integer>
+           - piegesDispo: Map<Class, Integer>
+           + <<create>> Inventaire()
+           + utiliserMunition(a: TypeArme): Boolean
+           + aMunition(a: TypeArme): Boolean
+        }
+
+        class Joueur {
+            - nom: String
+            - malusTornadeRestant: Integer
+            + <<create>> Joueur(nom: String)
+            + placerFlotteAuto(config: ConfigurationJeu)
+            + attaquer(adversaire: Joueur, c: Coordonnee, arme: TypeArme)
+            + subirTir(c: Coordonnee, arme: Arme): ResultatTir
+            + appliquerMalusTornade()
+            + getGrille(): Grille
+        }
+
+        ' PATTERN STRATEGY pour l'IA
+        interface StrategieTir <<interface>> {
+            + {abstract} choisirCible(memoire: Grille): Coordonnee
+        }
+
+        class IA extends Joueur {
+            + jouerTourAuto(adversaire: Joueur)
+        }
+
+        class StrategieAleatoire implements StrategieTir
+        class StrategieChasse implements StrategieTir
+    }
+}
+
+package vue {
+    class FenetrePrincipale extends javax.swing.JFrame {
+        + <<create>> FenetrePrincipale()
+        + changerEcran(nomEcran: String)
+        + afficherMessage(msg: String)
+    }
+
+    class EcranConfiguration extends javax.swing.JPanel {
+        + <<create>> EcranConfiguration()
+        + getConfiguration(): ConfigurationJeu
+    }
+
+    class EcranPlacement extends javax.swing.JPanel implements modele.Observateur {
+        + <<create>> EcranPlacement()
+        + miseAJour()
+    }
+
+    class EcranJeu extends javax.swing.JPanel implements modele.Observateur {
+        + <<create>> EcranJeu()
+        + miseAJour()
+        + getCoordonneeSelectionnee(): Coordonnee
+        + getArmeSelectionnee(): TypeArme
+    }
+}
+
+package controleur {
+    class ControleurPrincipal {
+        + <<create>> ControleurPrincipal(m: Partie, v: FenetrePrincipale)
+        + demarrer()
+    }
+
+    class ControleurJeu {
+        + <<create>> ControleurJeu(m: Partie)
+        + gererClicGrille(x: Integer, y: Integer)
+        + gererChoixArme(arme: TypeArme)
+    }
+}
+
+' --- RELATIONS ---
+
+' Relations MVC
+controleur.ControleurPrincipal "1" --> "1\n -modele" modele.Partie : pilote >
+controleur.ControleurPrincipal "1" --> "1\n -vue" vue.FenetrePrincipale : gère >
+controleur.ControleurPrincipal ..> controleur.ControleurJeu : instancie >
+
+controleur.ControleurJeu "1" --> "1\n -partie" modele.Partie : actionne >
+vue.EcranJeu "1" --> "1\n -partie" modele.Partie : observe >
+modele.Partie o--> "*\n -observateurs" modele.Observateur : notifie >
+
+' Relations Modèle Interne
+modele.Partie "1" *--> "1\n -config" modele.ConfigurationJeu : utilise >
+modele.Partie "1" *--> "2\n -joueurs" modele.joueur.Joueur : contient >
+
+modele.joueur.Joueur "1" *--> "1\n -grille" modele.Grille : possède >
+modele.joueur.Joueur "1" *--> "1\n -inventaire" modele.joueur.Inventaire : gère >
+modele.joueur.IA "1" --> "1\n -strategie" modele.joueur.StrategieTir : utilise >
+
+modele.Grille "1" *--> "36..100\n -cases" modele.Case : contient >
+modele.Case "1" o--> "0..1\n -contenu" modele.ElementGrille : contient >
+modele.Case "1" --> "1\n -etat" modele.EtatCase : a >
+
+' Dépendances d'usage
+modele.joueur.Joueur ..> modele.arme.Arme : utilise >
+modele.arme.Arme ..> modele.Grille : affecte >
+modele.piege.Piege ..> modele.joueur.Joueur : impacte >
+
+' --- RELATIONS OBJETS DE VALEUR & ENUMS ---
+
+' Coordonnee est une composition de ElementGrille (car un élément a une position)
+modele.ElementGrille "1" --> "1\n -coordonnee" modele.Coordonnee : est situé à >
+
+' Coordonnee est utilisé temporairement par les Armes (dépendance)
+modele.arme.Arme ..> modele.Coordonnee : cible >
+
+' ResultatTir est produit par la Grille et la Case (dépendance)
+modele.Grille ..> modele.ResultatTir : renvoie >
+modele.Case ..> modele.ResultatTir : renvoie >
+
+' L'IA utilise la Coordonnée pour décider (dépendance)
+modele.joueur.StrategieTir ..> modele.Coordonnee : décide >
+
+@enduml
