@@ -1,112 +1,96 @@
 package modele.jeu;
 
-import modele.Coordonnee;
 import modele.navire.Navire;
+import modele.piege.Piege;
+import modele.arme.Arme;
 
 public class Case {
-
-    // Position de la case (utile si la case doit se connaître elle-même)
-    private final int x;
-    private final int y;
-
-    // Contenu
-    private Navire navire; // null = eau, sinon référence vers l'objet Navire
-
-    // État du jeu
-    private boolean aEteVisee; // true si un tir a déjà eu lieu ici
+    private int x;
+    private int y;
+    private EtatCase etat;
+    private ElementGrille contenu; // Peut être un Navire ou un Piege (null si eau)
+    private boolean estIle;        // Pour le mode C5
 
     public Case(int x, int y) {
         this.x = x;
         this.y = y;
-        this.navire = null;      // Par défaut, c'est de l'eau
-        this.aEteVisee = false;  // Par défaut, personne n'a tiré
+        this.etat = EtatCase.EAU;
+        this.contenu = null;
+        this.estIle = false;
     }
 
     /**
-     * Méthode appelée quand cette case reçoit un tir.
-     * C'est ici qu'on blesse le bateau si présent.
-     * @return L'état résultant du tir (MANQUÉ, TOUCHÉ ou COULÉ)
+     * Gère la logique lorsqu'un tir frappe cette case.
+     * C'est ici que se fait la distinction entre toucher un bateau ou déclencher un piège.
      */
-    public EtatCase recevoirTir() {
-        // 1. On marque la case comme visée
-        this.aEteVisee = true;
-
-        // 2. Analyse du contenu
-        if (this.navire == null) {
-            // Pas de bateau -> Plouf
-            return EtatCase.TIR_MANQUE;
-        } else {
-            // Il y a un bateau -> On lui inflige des dégâts
-            this.navire.recevoirDegat();
-
-            // On vérifie immédiatement l'état du bateau après le dégât
-            if (this.navire.estCoule()) {
-                return EtatCase.NAV_COULE;
-            } else {
-                return EtatCase.NAV_TOUCHE;
-            }
+    public ResultatTir recevoirImpact() {
+        // 1. Si la case a déjà été traitée
+        if (this.etat == EtatCase.TIR_MANQUE ||
+                this.etat == EtatCase.NAV_TOUCHE ||
+                this.etat == EtatCase.NAV_COULE) {
+            return ResultatTir.DEJA_TOUCHE;
         }
-    }
 
-    /**
-     * Renvoie l'état VISUEL de la case.
-     * C'est crucial pour l'interface graphique : on ne doit pas montrer les bateaux
-     * de l'ennemi s'ils n'ont pas été touchés !
-     * @param estProprietaire : true si c'est ma grille (je vois mes bateaux),
-     * false si c'est la grille adverse.
-     * @return L'état à afficher (Enum)
-     */
-    public EtatCase getEtat(boolean estProprietaire) {
-        // CAS 1 : La case a déjà été visée (le tir est visible par tout le monde)
-        if (aEteVisee) {
-            if (navire == null) {
-                return EtatCase.TIR_MANQUE;
-            }
+        // 2. Si la case est vide
+        if (this.contenu == null) {
+            this.etat = EtatCase.TIR_MANQUE;
+            return ResultatTir.MANQUE;
+        }
+
+        // 3. Si la case contient un Navire
+        if (this.contenu instanceof Navire) {
+            Navire navire = (Navire) this.contenu;
+            navire.toucher(); // Réduit les PV du navire
+
             if (navire.estCoule()) {
-                return EtatCase.NAV_COULE;
+                this.etat = EtatCase.NAV_COULE;
+                return ResultatTir.COULE;
+            } else {
+                this.etat = EtatCase.NAV_TOUCHE;
+                return ResultatTir.TOUCHE;
             }
-            return EtatCase.NAV_TOUCHE;
+
         }
 
-        // CAS 2 : La case n'a pas été visée (Brouillard de guerre)
-        else {
-            if (estProprietaire) {
-                // Si c'est ma grille, je vois mes bateaux intacts
-                if (navire != null) {
-                    return EtatCase.NAV_INTACT;
-                }
-                return EtatCase.EAU; // Je vois l'eau chez moi
-            } else {
-                // Si c'est l'ennemi, je ne vois rien (ou juste de l'eau/brouillard)
-                return EtatCase.INCONNUE;
-            }
+        // 4. Si la case contient un Piège (Mode C3/C4)
+        if (this.contenu instanceof Piege) {
+            // Le piège ne change pas visuellement d'état comme un navire,
+            // mais il renvoie un signal spécial au contrôleur.
+            // On peut décider de le marquer comme vu ou le laisser caché.
+            return ResultatTir.EFFET_PIEGE;
         }
+
+        return ResultatTir.MANQUE;
     }
 
     // --- Getters et Setters ---
-
-    /**
-     * Permet à la Grille de placer un navire ici.
-     */
-    public void setNavire(Navire navire) {
-        this.navire = navire;
+    public void setContenu(ElementGrille contenu) {
+        this.contenu = contenu;
+        // Si c'est un navire, on change l'état interne pour le propriétaire
+        if (contenu instanceof Navire) {
+            this.etat = EtatCase.NAV_INTACT;
+        }
     }
 
-    public Navire getNavire() {
-        return navire;
+    public ElementGrille getContenu() {
+        return contenu;
     }
 
-    /**
-     * Utile pour savoir si on a le droit de tirer à nouveau ici
-     */
-    public boolean aEteVisee() {
-        return aEteVisee;
+    public EtatCase getEtat() {
+        return etat;
     }
 
-    /**
-     * Récupère la coordonnée sous forme d'objet (utile pour le contrôleur)
-     */
-    public Coordonnee getCoordonnee() {
-        return new Coordonnee(x, y);
+    // Utilisé quand un navire coule pour mettre à jour l'état visuel
+    public void setEtat(EtatCase etat) {
+        this.etat = etat;
+    }
+
+    public void setEstIle(boolean estIle) {
+        this.estIle = estIle;
+        if(estIle) this.etat = EtatCase.ILE;
+    }
+
+    public boolean estIle() {
+        return estIle;
     }
 }

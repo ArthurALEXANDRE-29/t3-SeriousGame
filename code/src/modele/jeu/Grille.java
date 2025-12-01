@@ -2,12 +2,12 @@ package modele.jeu;
 
 import modele.Coordonnee;
 import modele.navire.Navire;
+import modele.piege.Piege;
+
 
 public class Grille {
-    // Taille grille
-    private int taille;
-
-    private Case[][] cases;
+    private final int taille;
+    private final Case[][] cases; // Tableau 2D de cases
 
     public Grille(int taille) {
         this.taille = taille;
@@ -16,83 +16,107 @@ public class Grille {
     }
 
     private void initialiserGrille() {
-        for (int x = 0; x < taille; x++) {
-            for (int y = 0; y < taille; y++) {
-                cases[x][y] = new Case(x, y);
+        for (int i = 0; i < taille; i++) {
+            for (int j = 0; j < taille; j++) {
+                cases[i][j] = new Case(i, j);
             }
         }
     }
 
     /**
-     * Place un navire sur la grille.
-     * @param navire Le navire à placer
-     * @param depart La coordonnée de la première case (Haut-Gauche du bateau)
-     * @param estVertical true pour vertical, false pour horizontal
-     * @return true si le placement est réussi, false si impossible (hors limite ou collision)
+     * Reçoit un tir à une coordonnée donnée.
+     * @param c La coordonnée visée.
+     * @return Le résultat (Manqué, Touché, Coulé, etc.)
      */
-    public boolean placerNavire(Navire navire, Coordonnee depart, boolean estVertical) {
-        int x = depart.getX();
-        int y = depart.getY();
-        int tailleNavire = navire.getTaille();
+    public ResultatTir recevoirTir(Coordonnee c) {
+        if (!estDansGrille(c)) {
+            return ResultatTir.IMPOSSIBLE;
+        }
 
-        // 1. Vérification : Est-ce que ça rentre et est-ce que c'est libre ?
-        if (estVertical) {
-            if (y + tailleNavire > taille) return false; // Sort de la grille en bas
-            for (int i = 0; i < tailleNavire; i++) {
-                if (cases[x][y + i].getNavire() != null) return false; // Collision
-            }
-        } else { // Horizontal
-            if (x + tailleNavire > taille) return false; // Sort de la grille à droite
-            for (int i = 0; i < tailleNavire; i++) {
-                if (cases[x + i][y].getNavire() != null) return false; // Collision
+        Case caseVisee = getCase(c);
+        ResultatTir resultat = caseVisee.recevoirImpact();
+
+        if (resultat == ResultatTir.COULE) {
+            if (caseVisee.getContenu() instanceof Navire) {
+                majNavireCoule((Navire) caseVisee.getContenu());
             }
         }
 
-        // 2. Placement : On lie le navire aux cases
-        if (estVertical) {
-            for (int i = 0; i < tailleNavire; i++) {
-                cases[x][y + i].setNavire(navire);
+        return resultat;
+    }
+
+    /**
+     * Met à jour visuellement toutes les cases d'un navire coulé.
+     */
+    private void majNavireCoule(Navire n) {
+        for(int i=0; i<taille; i++) {
+            for(int j=0; j<taille; j++) {
+                if (cases[i][j].getContenu() == n) {
+                    cases[i][j].setEtat(EtatCase.NAV_COULE);
+                }
             }
-        } else {
-            for (int i = 0; i < tailleNavire; i++) {
-                cases[x + i][y].setNavire(navire);
+        }
+    }
+
+
+    /**
+     * Place un navire sur la grille.
+     * Vérifie les débordements et les chevauchements.
+     */
+    public boolean placerNavire(Navire n, Coordonnee depart, boolean vertical) {
+        if (!peutPlacer(n.getTaille(), depart, vertical)) {
+            return false;
+        }
+
+        int x = depart.getX();
+        int y = depart.getY();
+
+        for (int i = 0; i < n.getTaille(); i++) {
+            if (vertical) {
+                cases[x][y + i].setContenu(n);
+            } else {
+                cases[x + i][y].setContenu(n);
             }
         }
         return true;
     }
 
+    /*
+    public boolean placerPiege(Piege p, Coordonnee c) {
+        if (!estDansGrille(c) || cases[c.getX()][c.getY()].getContenu() != null) {
+            return false;
+        }
+        cases[c.getX()][c.getY()].setContenu(p);
+        return true;
+    }
+    */
+
+
     /**
-     * Traite un tir reçu à une coordonnée donnée.
-     * @param c Coordonnée visée
-     * @return L'état résultant (TOUCHÉ, COULÉ, MANQUÉ)
+     * Vérifie si un emplacement est valide pour une taille donnée.
      */
-    public EtatCase recevoirTir(Coordonnee c) {
-        if (!estDansGrille(c)) {
-            throw new IllegalArgumentException("Tir hors de la grille !");
+    public boolean peutPlacer(int tailleNavire, Coordonnee depart, boolean vertical) {
+        int x = depart.getX();
+        int y = depart.getY();
+
+        for (int i = 0; i < tailleNavire; i++) {
+            int cx = vertical ? x : x + i;
+            int cy = vertical ? y + i : y;
+
+            Coordonnee c = new Coordonnee(cx, cy);
+
+            if (!estDansGrille(c) || cases[cx][cy].getContenu() != null) {
+                return false;
+            }
         }
-
-        Case laCase = getCase(c);
-
-        // Si on a déjà tiré ici, on ne fait rien (ou on renvoie l'état actuel)
-        if (laCase.aEteVisee()) {
-            return laCase.getEtat(false);
-        }
-
-        // On déclenche le tir sur la case
-        return laCase.recevoirTir();
+        return true;
     }
 
-    /**
-     * Vérifie si une coordonnée est valide (dans les bornes).
-     */
     public boolean estDansGrille(Coordonnee c) {
         return c.getX() >= 0 && c.getX() < taille &&
                 c.getY() >= 0 && c.getY() < taille;
     }
 
-    /**
-     * Récupère l'objet Case à une position donnée.
-     */
     public Case getCase(Coordonnee c) {
         if (estDansGrille(c)) {
             return cases[c.getX()][c.getY()];
@@ -100,7 +124,6 @@ public class Grille {
         return null;
     }
 
-    // Utile pour l'affichage debug ou console
     public int getTaille() {
         return taille;
     }

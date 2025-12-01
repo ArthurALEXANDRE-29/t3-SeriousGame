@@ -1,8 +1,14 @@
 package modele;
 
+import java.util.Objects;
+
+/**
+ * Objet de valeur immuable représentant une position (x, y).
+ * Surcharge equals/hashCode pour être utilisé dans des HashMaps ou Listes.
+ */
 public class Coordonnee {
-    private int x;
-    private int y;
+    private final int x;
+    private final int y;
 
     public Coordonnee(int x, int y)
     {
@@ -10,16 +16,11 @@ public class Coordonnee {
         this.y = y;
     }
 
-    public int getX()
-    {
-        return x;
-    }
+    public int getX() { return x; }
 
-    public int getY()
-    {
-        return y;
-    }
+    public int getY() { return y; }
 
+    @Override
     public boolean equals(Object autre)
     {
         if (autre instanceof Coordonnee autrePosition)
@@ -27,6 +28,13 @@ public class Coordonnee {
             return this.x == autrePosition.getX() && this.y == autrePosition.getY();
         }
         return false;
+    }
+
+    @Override
+    public int hashCode() {
+
+        return Objects.hash(x, y);
+
     }
 
     public String toString()
