@@ -1,43 +1,33 @@
 package vue;
 
 import javax.swing.*;
-import java.awt.*;
+import modele.jeu.Grille;
 
 public class FenetrePrincipale extends JFrame {
 
+    private EcranJeu ecranJeu; // L'écran qui contient les grilles
+
     public FenetrePrincipale() {
         this.setTitle("Bataille Navale - Projet A31");
-        this.setSize(800, 600);
+        this.setSize(900, 600);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        this.setLocationRelativeTo(null); // Centrer
-
-        // Layout principal
-        this.setLayout(new BorderLayout());
+        this.setLocationRelativeTo(null); // Centrer la fenêtre
     }
 
-    /**
-     * Ajoute les grilles à l'écran pour le test
-     */
-    public void afficherEcranJeu(PanneauGrille grilleJoueur, PanneauGrille grilleAdversaire) {
-        JPanel panneauCentral = new JPanel();
-        panneauCentral.setLayout(new FlowLayout(FlowLayout.CENTER, 50, 50)); // Espace entre les grilles
+    public void initialiserEcranJeu(Grille gJoueur, Grille gAdversaire) {
+        // On crée l'écran grâce à notre classe EcranJeu
+        this.ecranJeu = new EcranJeu(gJoueur, gAdversaire);
 
-        // Ajout de labels pour savoir qui est qui
-        JPanel p1 = new JPanel(new BorderLayout());
-        p1.add(new JLabel("Ma Flotte", SwingConstants.CENTER), BorderLayout.NORTH);
-        p1.add(grilleJoueur, BorderLayout.CENTER);
+        // On l'ajoute dans la fenêtre (plus précisément dans le ContentPane)
+        // On récupère le JPanel principal de l'EcranJeu
+        this.setContentPane(ecranJeu.getMainPanel());
 
-        JPanel p2 = new JPanel(new BorderLayout());
-        p2.add(new JLabel("Radar (Adversaire)", SwingConstants.CENTER), BorderLayout.NORTH);
-        p2.add(grilleAdversaire, BorderLayout.CENTER);
-
-        panneauCentral.add(p1);
-        panneauCentral.add(p2);
-
-        this.add(panneauCentral, BorderLayout.CENTER);
-
-        // Rafraîchir
+        // On rafraîchit l'affichage pour être sûr que tout apparaît
         this.revalidate();
         this.repaint();
+    }
+
+    public EcranJeu getEcranJeu() {
+        return this.ecranJeu;
     }
 }

@@ -1,38 +1,35 @@
-import modele.Coordonnee;
-import modele.arme.MissileStandard;
-import modele.joueur.Joueur;
+package controleur; // Attention au package si ton MainGUI est dans "controleur" ou à la racine
+
+import modele.jeu.Partie;
 import vue.FenetrePrincipale;
-import vue.PanneauGrille;
 
 import javax.swing.*;
 
 public class MainGUI {
     public static void main(String[] args) {
-        // Swing doit tourner dans son propre thread
         SwingUtilities.invokeLater(() -> {
 
-            // 1. Initialisation des données (Comme dans MainTest)
-            Joueur j1 = new Joueur("Humain", 10);
-            Joueur j2 = new Joueur("Ordi", 10);
+            // 1. CRÉATION DU MODÈLE
+            // On crée une partie de taille 10
+            Partie partie = new Partie(10);
+            partie.initialiserPartie(); // Place les bateaux aléatoirement
 
-            j1.placerFlotteAleatoire();
-            j2.placerFlotteAleatoire();
-
-            // Simulation de quelques tirs pour voir les couleurs
-            // On tire sur l'ordi (j2)
-            j2.subirTir(new Coordonnee(0,0), new MissileStandard()); // Probablement dans l'eau
-            j2.subirTir(new Coordonnee(5,5), new MissileStandard());
-
-            // 2. Création de la Vue
+            // 2. CRÉATION DE LA VUE
             FenetrePrincipale fenetre = new FenetrePrincipale();
+            fenetre.initialiserEcranJeu(
+                    partie.getJoueurHumain().getGrille(),
+                    partie.getOrdi().getGrille()
+            );
 
-            // Panneau 1 : Ma grille (false = on ne cache PAS mes bateaux)
-            PanneauGrille vueGrilleJoueur = new PanneauGrille(j1.getGrille(), false);
+            // 3. LIAISON OBSERVER (Le Modèle parle à la Vue)
+            if (fenetre.getEcranJeu() != null) {
+                partie.ajouterObservateur(fenetre.getEcranJeu());
 
-            // Panneau 2 : Grille ordi (true = on CACHE les bateaux, sauf si touchés)
-            PanneauGrille vueGrilleOrdi = new PanneauGrille(j2.getGrille(), true);
+                // 4. CRÉATION DU CONTRÔLEUR (La Vue parle au Modèle)
+                new ControleurJeu(partie, fenetre.getEcranJeu());
+            }
 
-            fenetre.afficherEcranJeu(vueGrilleJoueur, vueGrilleOrdi);
+            // 5. AFFICHAGE
             fenetre.setVisible(true);
         });
     }
