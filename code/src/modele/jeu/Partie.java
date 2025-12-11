@@ -37,6 +37,17 @@ public class Partie implements Observable {
 
     // --- MÉTHODES DE JEU ---
 
+    /**
+     * Démarre la partie (appelé après le placement des bateaux)
+     */
+    public void demarrerPartie() {
+        joueurCourant = joueurHumain;
+        enCours = true;
+        numeroTour = 1;
+        messageInfo = "La partie commence !  À vous de jouer.";
+        notifierObservateurs();
+    }
+
     public void initialiserPartie() {
         joueurHumain.placerFlotteAleatoire();
         ordi.placerFlotteAleatoire();

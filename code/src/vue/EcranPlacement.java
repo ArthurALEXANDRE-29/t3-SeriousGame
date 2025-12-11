@@ -7,11 +7,11 @@ import modele. Observateur;
 
 public class EcranPlacement extends JPanel implements Observateur {
 
-    private JPanel mainPanel;
     private PanneauGrille vueGrilleJoueur;
     private JButton btnPlacementAleatoire;
     private JButton btnValider;
     private JLabel lblInstruction;
+    private JLabel lblInfo;
 
     private Grille grilleJoueur;
 
@@ -21,25 +21,69 @@ public class EcranPlacement extends JPanel implements Observateur {
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
-        // Titre / Instructions
+        // === PANNEAU NORD :  Titre et instructions ===
+        JPanel panelNord = new JPanel();
+        panelNord.setLayout(new BoxLayout(panelNord, BoxLayout.Y_AXIS));
+
         lblInstruction = new JLabel("Placement de vos bateaux", SwingConstants.CENTER);
-        lblInstruction.setFont(new Font("Arial", Font.BOLD, 20));
-        add(lblInstruction, BorderLayout.NORTH);
+        lblInstruction.setFont(new Font("Arial", Font.BOLD, 24));
+        lblInstruction.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Grille du joueur
-        vueGrilleJoueur = new PanneauGrille(grilleJoueur, false);
-        add(vueGrilleJoueur, BorderLayout.CENTER);
+        lblInfo = new JLabel("Vérifiez le placement de vos bateaux puis validez pour commencer", SwingConstants.CENTER);
+        lblInfo.setFont(new Font("Arial", Font. PLAIN, 14));
+        lblInfo.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Panneau de boutons
-        JPanel panelBoutons = new JPanel(new FlowLayout());
+        panelNord.add(lblInstruction);
+        panelNord.add(Box. createRigidArea(new Dimension(0, 10)));
+        panelNord.add(lblInfo);
 
-        btnPlacementAleatoire = new JButton("🎲 Placement Aléatoire");
+        add(panelNord, BorderLayout. NORTH);
+
+        // === PANNEAU CENTRAL : Grille du joueur ===
+        vueGrilleJoueur = new PanneauGrille(grilleJoueur, false); // false = on voit nos bateaux
+
+        // Centrer la grille
+        JPanel panelGrille = new JPanel(new GridBagLayout());
+        panelGrille.add(vueGrilleJoueur);
+
+        add(panelGrille, BorderLayout.CENTER);
+
+        // === PANNEAU SUD : Boutons ===
+        JPanel panelBoutons = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
+
+        btnPlacementAleatoire = new JButton("🎲 Nouveau Placement Aléatoire");
+        btnPlacementAleatoire.setFont(new Font("Arial", Font.PLAIN, 14));
+        btnPlacementAleatoire.setPreferredSize(new Dimension(250, 40));
+
         btnValider = new JButton("✅ Valider et Commencer");
+        btnValider.setFont(new Font("Arial", Font.BOLD, 14));
+        btnValider.setPreferredSize(new Dimension(250, 40));
+        btnValider.setBackground(new Color(76, 175, 80));
 
         panelBoutons.add(btnPlacementAleatoire);
         panelBoutons.add(btnValider);
 
         add(panelBoutons, BorderLayout.SOUTH);
+    }
+
+    /**
+     * Met à jour la grille affichée avec une nouvelle grille
+     */
+    public void setGrille(Grille nouvelleGrille) {
+        this.grilleJoueur = nouvelleGrille;
+
+        // Recréer le panneau grille
+        vueGrilleJoueur = new PanneauGrille(nouvelleGrille, false);
+
+        // Mettre à jour l'affichage
+        Component centre = ((BorderLayout) getLayout()).getLayoutComponent(BorderLayout.CENTER);
+        if (centre instanceof JPanel) {
+            JPanel panelGrille = (JPanel) centre;
+            panelGrille.removeAll();
+            panelGrille.add(vueGrilleJoueur);
+            panelGrille.revalidate();
+            panelGrille.repaint();
+        }
     }
 
     // --- IMPLÉMENTATION OBSERVATEUR ---
@@ -50,12 +94,12 @@ public class EcranPlacement extends JPanel implements Observateur {
 
     @Override
     public void changementMessage(String nouveauMessage) {
-        if (lblInstruction != null) lblInstruction.setText(nouveauMessage);
+        if (lblInfo != null) lblInfo.setText(nouveauMessage);
     }
 
     @Override
     public void finDePartie(String messageFin, boolean joueurAGagne) {
-        // Non utilisé ici
+        // Non utilisé pour cet écran
     }
 
     // --- GETTERS ---

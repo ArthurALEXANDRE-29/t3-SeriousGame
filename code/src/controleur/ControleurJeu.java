@@ -1,8 +1,8 @@
 package controleur;
 
-import modele. Coordonnee;
-import modele. arme.TypeArme;
-import modele. jeu.Partie;
+import modele.Coordonnee;
+import modele.arme.TypeArme;
+import modele.jeu.Partie;
 import vue.EcranJeu;
 import vue.FenetrePrincipale;
 
@@ -12,7 +12,7 @@ public class ControleurJeu {
     private FenetrePrincipale fenetre;
 
     // Arme sélectionnée par défaut
-    private TypeArme armeSelectionnee = TypeArme. MISSILE;
+    private TypeArme armeSelectionnee = TypeArme.MISSILE;
 
     public ControleurJeu(Partie partie, EcranJeu vue, FenetrePrincipale fenetre) {
         this.partie = partie;

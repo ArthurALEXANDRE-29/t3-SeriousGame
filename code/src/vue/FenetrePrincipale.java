@@ -8,6 +8,7 @@ public class FenetrePrincipale extends JFrame {
 
     // Les différents écrans
     private EcranConfiguration ecranConfiguration;
+    private EcranPlacement ecranPlacement;  // NOUVEAU
     private EcranJeu ecranJeu;
     private EcranFinPartie ecranFinPartie;
 
@@ -17,6 +18,7 @@ public class FenetrePrincipale extends JFrame {
 
     // Constantes pour les noms d'écrans
     public static final String ECRAN_CONFIGURATION = "CONFIGURATION";
+    public static final String ECRAN_PLACEMENT = "PLACEMENT";  // NOUVEAU
     public static final String ECRAN_JEU = "JEU";
     public static final String ECRAN_FIN = "FIN";
 
@@ -45,14 +47,30 @@ public class FenetrePrincipale extends JFrame {
     }
 
     /**
+     * NOUVEAU : Initialise l'écran de placement avec la grille du joueur
+     */
+    public void initialiserEcranPlacement(Grille grilleJoueur) {
+        this.ecranPlacement = new EcranPlacement(grilleJoueur);
+        conteneurPrincipal.add(ecranPlacement, ECRAN_PLACEMENT);
+        this.revalidate();
+        this.repaint();
+    }
+
+    /**
+     * NOUVEAU : Met à jour la grille dans l'écran de placement
+     */
+    public void mettreAJourEcranPlacement(Grille nouvelleGrille) {
+        if (ecranPlacement != null) {
+            ecranPlacement. setGrille(nouvelleGrille);
+        }
+    }
+
+    /**
      * Initialise l'écran de jeu avec les grilles
      */
     public void initialiserEcranJeu(Grille gJoueur, Grille gAdversaire) {
         this.ecranJeu = new EcranJeu(gJoueur, gAdversaire);
-
-        // Ajouter l'écran de jeu au conteneur
-        conteneurPrincipal. add(ecranJeu. getMainPanel(), ECRAN_JEU);
-
+        conteneurPrincipal.add(ecranJeu. getMainPanel(), ECRAN_JEU);
         this.revalidate();
         this.repaint();
     }
@@ -78,6 +96,7 @@ public class FenetrePrincipale extends JFrame {
 
     // --- GETTERS ---
     public EcranConfiguration getEcranConfiguration() { return ecranConfiguration; }
+    public EcranPlacement getEcranPlacement() { return ecranPlacement; }  // NOUVEAU
     public EcranJeu getEcranJeu() { return ecranJeu; }
     public EcranFinPartie getEcranFinPartie() { return ecranFinPartie; }
 }

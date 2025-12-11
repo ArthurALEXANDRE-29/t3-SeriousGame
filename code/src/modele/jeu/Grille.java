@@ -116,6 +116,17 @@ public class Grille {
                 c.getY() >= 0 && c.getY() < taille;
     }
 
+    /**
+     * Réinitialise la grille (vide toutes les cases)
+     */
+    public void reinitialiser() {
+        for (int i = 0; i < taille; i++) {
+            for (int j = 0; j < taille; j++) {
+                cases[i][j] = new Case(i, j);
+            }
+        }
+    }
+
     public Case getCase(Coordonnee c) {
         if (estDansGrille(c)) {
             return cases[c.getX()][c.getY()];
