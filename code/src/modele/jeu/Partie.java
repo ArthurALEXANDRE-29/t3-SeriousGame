@@ -3,7 +3,6 @@ package modele.jeu;
 import java.util.ArrayList;
 import java.util.List;
 import modele.Coordonnee;
-import modele.Observable;
 import modele.Observateur;
 import modele.arme.TypeArme;
 import modele.joueur.Joueur;
@@ -37,12 +36,16 @@ public class Partie implements Observable {
         joueurHumain.placerFlotteAleatoire();
         ordi.placerFlotteAleatoire();
 
+        // Placement des pièges
+        joueurHumain.placerPiegesAleatoire();
+        ordi.placerPiegesAleatoire();
+
         // Le joueur commence toujours
         joueurCourant = joueurHumain;
         enCours = true;
         messageInfo = "La partie commence ! À vous de jouer.";
 
-        notifierObservateurs();
+        notify();
     }
 
     public void jouerCoup(Coordonnee cible, TypeArme armeSelectionnee) {
@@ -54,7 +57,7 @@ public class Partie implements Observable {
         modele.arme.Arme arme = joueurHumain.selectionnerArme(armeSelectionnee);
         if (arme == null) {
             messageInfo = "Plus de munitions pour cette arme !";
-            notifierObservateurs();
+            notifierTir();
             return;
         }
 
@@ -74,7 +77,7 @@ public class Partie implements Observable {
             passerTour();
         }
 
-        notifierObservateurs();
+        notifierTir();
     }
 
     private void passerTour() {
@@ -104,7 +107,7 @@ public class Partie implements Observable {
         messageInfo += " | L'IA a tiré en " + cible + " (" + res + ")";
     }
 
-    // --- GETTERS (Ils manquaient aussi) ---
+    // --- GETTERS ---
 
     public Joueur getJoueurHumain() { return joueurHumain; }
     public Joueur getOrdi() { return ordi; }
@@ -112,21 +115,10 @@ public class Partie implements Observable {
     public boolean estEnCours() { return enCours; }
 
     // --- IMPLÉMENTATION OBSERVABLE ---
-
     @Override
-    public void ajouterObservateur(Observateur o) {
-        observateurs.add(o);
-    }
-
-    @Override
-    public void supprimerObservateur(Observateur o) {
-        observateurs.remove(o);
-    }
-
-    @Override
-    public void notifierObservateurs() {
-        for (Observateur o : observateurs) {
-            o.miseAJour();
+    private void notifierTir() {
+        for (Observateur e : observateurs) {
+            e.miseAJourTir(); // Appel du nouveau nom
         }
     }
 }

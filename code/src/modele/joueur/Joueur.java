@@ -11,12 +11,17 @@ import modele.jeu.EtatCase;
 import modele.jeu.Grille;
 import modele.jeu.ResultatTir;
 import modele.navire.*;
+import modele.piege.Piege;
+import modele.piege.Tornade;
+import modele.piege.TrouNoir;
+
 import java.util.Random;
 
 public class Joueur {
     private String nom;
     private Grille grille;
     private Inventaire inventaire;
+
 
     public Joueur(String nom, int tailleGrille) {
         this.nom = nom;
@@ -53,6 +58,25 @@ public class Joueur {
         }
     }
 
+    // --- PLACEMENT DES PIÈGES ---
+    public void placerPiegesAleatoire() {
+        // On place 1 Trou Noir et 1 Tornade
+        Piege[] pieges = { new TrouNoir(), new Tornade() };
+        Random rand = new Random();
+        int taille = grille.getTaille();
+
+        for (Piege p : pieges) {
+            boolean place = false;
+            while (!place) {
+                int x = rand.nextInt(taille);
+                int y = rand.nextInt(taille);
+                Coordonnee c = new Coordonnee(x, y);
+                // On utilise la méthode placerPiege de la grille
+                place = grille.placerPiege(p, c);
+            }
+        }
+    }
+
     /**
      * Subit un tir de l'adversaire sur sa propre grille.
      */
@@ -65,17 +89,20 @@ public class Joueur {
      * C'est ici qu'on vérifie si on a le droit de tirer.
      */
     public Arme selectionnerArme(TypeArme type) {
+        // 1. Vérifie les munitions
         if (!inventaire.aMunition(type)) {
-            return null; // Ou lancer une exception "Plus de munitions"
+            return null;
         }
 
-        // On ne consomme la munition que si le tir est validé par le contrôleur,
-        // mais pour simplifier ici, on peut renvoyer l'instance.
-
+        // 2. Retourne la bonne arme
         switch (type) {
-            case BOMBE: return new Bombe();
-            case SONAR: return new Sonar();
-            case MISSILE: default: return new MissileStandard();
+           case BOMBE:
+               return new Bombe();
+           case SONAR:
+               return new Sonar();
+           case MISSILE:
+        default:
+           return new MissileStandard();
         }
     }
 

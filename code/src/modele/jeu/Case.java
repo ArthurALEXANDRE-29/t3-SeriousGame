@@ -2,7 +2,6 @@ package modele.jeu;
 
 import modele.navire.Navire;
 import modele.piege.Piege;
-import modele.arme.Arme;
 
 public class Case {
     private int x;
@@ -24,40 +23,41 @@ public class Case {
      * C'est ici que se fait la distinction entre toucher un bateau ou déclencher un piège.
      */
     public ResultatTir recevoirImpact() {
-        // 1. Si la case a déjà été traitée
         if (this.etat == EtatCase.TIR_MANQUE ||
                 this.etat == EtatCase.NAV_TOUCHE ||
                 this.etat == EtatCase.NAV_COULE) {
             return ResultatTir.DEJA_TOUCHE;
         }
 
-        // 2. Si la case est vide
         if (this.contenu == null) {
             this.etat = EtatCase.TIR_MANQUE;
             return ResultatTir.MANQUE;
         }
 
-        // 3. Si la case contient un Navire
-        if (this.contenu instanceof Navire) {
-            Navire navire = (Navire) this.contenu;
-            navire.toucher(); // Réduit les PV du navire
-
-            if (navire.estCoule()) {
+        // Cas : C'est un NAVIRE
+        if (this.contenu instanceof modele.navire.Navire) {
+            modele.navire.Navire n = (modele.navire.Navire) this.contenu;
+            n.toucher();
+            if (n.estCoule()) {
                 this.etat = EtatCase.NAV_COULE;
                 return ResultatTir.COULE;
             } else {
                 this.etat = EtatCase.NAV_TOUCHE;
                 return ResultatTir.TOUCHE;
             }
-
         }
 
-        // 4. Si la case contient un Piège (Mode C3/C4)
-        if (this.contenu instanceof Piege) {
-            // Le piège ne change pas visuellement d'état comme un navire,
-            // mais il renvoie un signal spécial au contrôleur.
-            // On peut décider de le marquer comme vu ou le laisser caché.
-            return ResultatTir.EFFET_PIEGE;
+        // Cas : C'est un PIÈGE
+        if (this.contenu instanceof modele.piege.Piege) {
+            // Un piège est "consommé" ou "révélé" quand on tombe dessus
+            this.etat = EtatCase.TIR_MANQUE; // On le marque visuellement comme manqué (ou autre selon choix)
+
+            if (this.contenu instanceof modele.piege.TrouNoir) {
+                return ResultatTir.PIEGE_TROU_NOIR;
+            }
+            if (this.contenu instanceof modele.piege.Tornade) {
+                return ResultatTir.PIEGE_TORNADE;
+            }
         }
 
         return ResultatTir.MANQUE;

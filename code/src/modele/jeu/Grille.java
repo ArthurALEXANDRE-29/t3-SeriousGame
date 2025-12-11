@@ -81,7 +81,7 @@ public class Grille {
         return true;
     }
 
-    /*
+
     public boolean placerPiege(Piege p, Coordonnee c) {
         if (!estDansGrille(c) || cases[c.getX()][c.getY()].getContenu() != null) {
             return false;
@@ -89,7 +89,6 @@ public class Grille {
         cases[c.getX()][c.getY()].setContenu(p);
         return true;
     }
-    */
 
 
     /**
