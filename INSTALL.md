@@ -69,5 +69,5 @@ code/
 
 ## Auteurs
 
-- [Nom 1]
-- [Nom 2]
+- ALEXANDRE Arthur (@a.alexandre )
+- PHAN Andy (@andy.phan)
