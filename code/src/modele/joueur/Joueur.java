@@ -60,18 +60,27 @@ public class Joueur {
 
     // --- PLACEMENT DES PIÈGES ---
     public void placerPiegesAleatoire() {
-        // On place 1 Trou Noir et 1 Tornade
-        Piege[] pieges = { new TrouNoir(), new Tornade() };
         Random rand = new Random();
         int taille = grille.getTaille();
 
-        for (Piege p : pieges) {
+        // Liste des types de pièges à placer
+        String[] typesPieges = { "TrouNoir", "Tornade" };
+
+        for (String type : typesPieges) {
             boolean place = false;
-            while (!place) {
+            while (! place) {
                 int x = rand.nextInt(taille);
                 int y = rand.nextInt(taille);
                 Coordonnee c = new Coordonnee(x, y);
-                // On utilise la méthode placerPiege de la grille
+
+                // On crée le piège AVEC sa coordonnée
+                Piege p;
+                if (type.equals("TrouNoir")) {
+                    p = new TrouNoir(c);
+                } else {
+                    p = new Tornade(c);
+                }
+
                 place = grille.placerPiege(p, c);
             }
         }
@@ -127,5 +136,24 @@ public class Joueur {
             }
         }
         return true;
+    }
+
+    /**
+     * Vérifie si le sous-marin du joueur est encore en vie.
+     * Nécessaire pour utiliser le sonar (règle C2).
+     */
+    public boolean aSousMarinVivant() {
+        for (int x = 0; x < grille.getTaille(); x++) {
+            for (int y = 0; y < grille.getTaille(); y++) {
+                Case c = grille.getCase(new Coordonnee(x, y));
+                if (c.getContenu() instanceof SousMarin) {
+                    SousMarin sm = (SousMarin) c.getContenu();
+                    if (! sm.estCoule()) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 }

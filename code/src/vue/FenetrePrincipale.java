@@ -1,33 +1,83 @@
 package vue;
 
 import javax.swing.*;
+import java.awt.*;
 import modele.jeu.Grille;
 
 public class FenetrePrincipale extends JFrame {
 
-    private EcranJeu ecranJeu; // L'écran qui contient les grilles
+    // Les différents écrans
+    private EcranConfiguration ecranConfiguration;
+    private EcranJeu ecranJeu;
+    private EcranFinPartie ecranFinPartie;
+
+    // Layout pour changer d'écran
+    private CardLayout cardLayout;
+    private JPanel conteneurPrincipal;
+
+    // Constantes pour les noms d'écrans
+    public static final String ECRAN_CONFIGURATION = "CONFIGURATION";
+    public static final String ECRAN_JEU = "JEU";
+    public static final String ECRAN_FIN = "FIN";
 
     public FenetrePrincipale() {
         this.setTitle("Bataille Navale - Projet A31");
-        this.setSize(900, 600);
+        this.setSize(900, 700);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        this.setLocationRelativeTo(null); // Centrer la fenêtre
+        this.setLocationRelativeTo(null);
+
+        // Initialiser le CardLayout
+        cardLayout = new CardLayout();
+        conteneurPrincipal = new JPanel(cardLayout);
+
+        // Créer l'écran de configuration
+        ecranConfiguration = new EcranConfiguration();
+        conteneurPrincipal.add(ecranConfiguration, ECRAN_CONFIGURATION);
+
+        // Créer l'écran de fin de partie
+        ecranFinPartie = new EcranFinPartie();
+        conteneurPrincipal.add(ecranFinPartie, ECRAN_FIN);
+
+        this.setContentPane(conteneurPrincipal);
+
+        // Afficher l'écran de configuration au démarrage
+        afficherEcran(ECRAN_CONFIGURATION);
     }
 
+    /**
+     * Initialise l'écran de jeu avec les grilles
+     */
     public void initialiserEcranJeu(Grille gJoueur, Grille gAdversaire) {
-        // On crée l'écran grâce à notre classe EcranJeu
         this.ecranJeu = new EcranJeu(gJoueur, gAdversaire);
 
-        // On l'ajoute dans la fenêtre (plus précisément dans le ContentPane)
-        // On récupère le JPanel principal de l'EcranJeu
-        this.setContentPane(ecranJeu.getMainPanel());
+        // Ajouter l'écran de jeu au conteneur
+        conteneurPrincipal. add(ecranJeu. getMainPanel(), ECRAN_JEU);
 
-        // On rafraîchit l'affichage pour être sûr que tout apparaît
         this.revalidate();
         this.repaint();
     }
 
-    public EcranJeu getEcranJeu() {
-        return this.ecranJeu;
+    /**
+     * Change l'écran affiché
+     */
+    public void afficherEcran(String nomEcran) {
+        cardLayout.show(conteneurPrincipal, nomEcran);
     }
+
+    /**
+     * Affiche l'écran de fin avec les résultats
+     */
+    public void afficherFinPartie(boolean victoire, String stats) {
+        if (victoire) {
+            ecranFinPartie.afficherVictoire(stats);
+        } else {
+            ecranFinPartie.afficherDefaite(stats);
+        }
+        afficherEcran(ECRAN_FIN);
+    }
+
+    // --- GETTERS ---
+    public EcranConfiguration getEcranConfiguration() { return ecranConfiguration; }
+    public EcranJeu getEcranJeu() { return ecranJeu; }
+    public EcranFinPartie getEcranFinPartie() { return ecranFinPartie; }
 }
