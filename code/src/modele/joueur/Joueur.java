@@ -21,12 +21,14 @@ public class Joueur {
     private String nom;
     private Grille grille;
     private Inventaire inventaire;
+    private StrategieTir strategie;
 
 
     public Joueur(String nom, int tailleGrille) {
         this.nom = nom;
         this.grille = new Grille(tailleGrille);
         this.inventaire = new Inventaire();
+        this.strategie = new StrategieAleatoire();
     }
 
     /**
@@ -123,6 +125,16 @@ public class Joueur {
     public String getNom() { return nom; }
     public int getStock(TypeArme type) {
         return inventaire.getStock(type);
+    }
+
+    public void setStrategie(StrategieTir strategie) {
+        this.strategie = strategie;
+    }
+    public Coordonnee choisirCible(Grille grilleAdverse) {
+        return strategie.choisirCible(grilleAdverse);
+    }
+    public void retourTir(Coordonnee c, ResultatTir resultat) {
+        strategie.retourTir(c, resultat);
     }
 
     // Vérifie si le joueur a perdu (tous navires coulés)

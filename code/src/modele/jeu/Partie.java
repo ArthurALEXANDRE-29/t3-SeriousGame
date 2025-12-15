@@ -6,6 +6,7 @@ import modele.Coordonnee;
 import modele.Observateur;
 import modele.arme.TypeArme;
 import modele.joueur.Joueur;
+import modele.joueur.StrategieIntelligente;
 
 public class Partie {
 
@@ -27,6 +28,7 @@ public class Partie {
         this.observateurs = new ArrayList<>();
         this.joueurHumain = new Joueur("Joueur", tailleGrille);
         this.ordi = new Joueur("Ordinateur", tailleGrille);
+        this.ordi.setStrategie(new StrategieIntelligente());
         this.enCours = false;
     }
 
@@ -142,19 +144,22 @@ public class Partie {
     }
 
     private void jouerTourIA() {
-        int t = joueurHumain.getGrille().getTaille();
-        int x = (int)(Math.random() * t);
-        int y = (int)(Math.random() * t);
-        Coordonnee c = new Coordonnee(x, y);
+        // 1. L'IA réfléchit et choisit une cible
+        Coordonnee c = ordi.choisirCible(joueurHumain.getGrille());
 
+        // Gestion Malus Tornade
         if (malusTornadeOrdi > 0) {
-            c = new Coordonnee((x+5)%t, (y+5)%t);
+            int t = joueurHumain.getGrille().getTaille();
+            c = new Coordonnee((c.getX()+5)%t, (c.getY()+5)%t);
             malusTornadeOrdi--;
         }
 
+        // 2. Tir
         modele.arme.Arme arme = ordi.selectionnerArme(TypeArme.MISSILE);
         ResultatTir res = joueurHumain.subirTir(c, arme);
 
+        // 3. Apprentissage (L'IA retient si elle a touché)
+        ordi.retourTir(c, res);
         if (res == ResultatTir.PIEGE_TORNADE) malusTornadeOrdi = 3;
         if (res == ResultatTir.MANQUE) tirsOrdiDansEau++;
 
