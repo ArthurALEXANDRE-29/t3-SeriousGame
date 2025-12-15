@@ -7,41 +7,30 @@ import java.awt.*;
 
 public class EcranJeu implements Observateur {
 
-    // Composants principaux
     private JPanel mainPanel;
     private JLabel lblMessage;
-
-    // Boutons
-    private JButton btnMissile;
-    private JButton btnBombe;
-    private JButton btnSonar;
-
-    // Grilles graphiques
+    private JButton btnMissile, btnBombe, btnSonar;
     private PanneauGrille vueGrilleJoueur;
     private PanneauGrille vueGrilleAdversaire;
 
-    // --- Composants liés au fichier .form ---
+    // Composants liés au form (pour compatibilité)
     private JPanel conteneurGrilleJoueur;
     private JPanel conteneurGrilleAdversaire;
     private JPanel conteneurGrilles;
 
     public EcranJeu(Grille gJoueur, Grille gAdversaire) {
-        // Cas 1 : Création manuelle
+        // Si le mainPanel n'est pas null, c'est que le .form a été chargé par IntelliJ
         if (mainPanel == null) {
             creerInterfaceProgrammatiquement(gJoueur, gAdversaire);
-        }
-        // Cas 2 : Utilisation du .form
-        else {
+        } else {
             initialiserDepuisForm(gJoueur, gAdversaire);
         }
     }
 
     private void initialiserDepuisForm(Grille gJoueur, Grille gAdversaire) {
-        // 1. On crée les grilles graphiques
         vueGrilleJoueur = new PanneauGrille(gJoueur, false);
         vueGrilleAdversaire = new PanneauGrille(gAdversaire, true);
 
-        // 2. On les injecte dans les panneaux vides du .form
         if (conteneurGrilleJoueur != null) {
             conteneurGrilleJoueur.setLayout(new BorderLayout());
             conteneurGrilleJoueur.add(vueGrilleJoueur, BorderLayout.CENTER);
@@ -50,19 +39,7 @@ public class EcranJeu implements Observateur {
             conteneurGrilleAdversaire.setLayout(new BorderLayout());
             conteneurGrilleAdversaire.add(vueGrilleAdversaire, BorderLayout.CENTER);
         }
-
-
-        JPanel panelBoutons = new JPanel();
-        btnMissile = new JButton("\uD83D\uDE80 Missile");
-        btnBombe = new JButton("Bombe");
-        btnSonar = new JButton("Sonar");
-
-        panelBoutons.add(btnMissile);
-        panelBoutons.add(btnBombe);
-        panelBoutons.add(btnSonar);
-
-        // On ajoute les boutons au panneau principal (qui est en BorderLayout)
-        mainPanel.add(panelBoutons, BorderLayout.SOUTH);
+        ajouterPanelBoutons();
     }
 
     private void creerInterfaceProgrammatiquement(Grille gJoueur, Grille gAdversaire) {
@@ -88,16 +65,26 @@ public class EcranJeu implements Observateur {
         centre.add(pAdv);
         mainPanel.add(centre, BorderLayout.CENTER);
 
-        JPanel sud = new JPanel();
-        btnMissile = new JButton("Missile");
+        ajouterPanelBoutons();
+    }
+
+    // Méthode factorisée pour ajouter les boutons (Optimisation maintenue)
+    private void ajouterPanelBoutons() {
+        JPanel panelBoutons = new JPanel();
+        btnMissile = new JButton("🚀 Missile");
         btnBombe = new JButton("Bombe");
         btnSonar = new JButton("Sonar");
-        sud.add(btnMissile); sud.add(btnBombe); sud.add(btnSonar);
-        mainPanel.add(sud, BorderLayout.SOUTH);
+
+        panelBoutons.add(btnMissile);
+        panelBoutons.add(btnBombe);
+        panelBoutons.add(btnSonar);
+
+        if (mainPanel != null) {
+            mainPanel.add(panelBoutons, BorderLayout.SOUTH);
+        }
     }
 
     // --- IMPLÉMENTATION OBSERVATEUR ---
-
     @Override
     public void miseAJourGrilles() {
         if (vueGrilleJoueur != null) vueGrilleJoueur.repaint();
@@ -111,7 +98,6 @@ public class EcranJeu implements Observateur {
 
     @Override
     public void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade, int stockBombe, int stockSonar) {
-        // Stats dans le label principal
         String stats = String.format(" [Tour: %d | Eau(J): %d | Eau(IA): %d]", tour, tirsJoueurEau, tirsOrdiEau);
         if (malusTornade > 0) stats += " 🌪️ MALUS";
 
@@ -120,14 +106,13 @@ public class EcranJeu implements Observateur {
             lblMessage.setText(current + stats);
         }
 
-        // Mise à jour du texte des boutons
         if (btnBombe != null) {
             btnBombe.setText("💣 Bombe (" + stockBombe + ")");
-            btnBombe.setEnabled(stockBombe > 0); // Désactive si 0
+            btnBombe.setEnabled(stockBombe > 0);
         }
         if (btnSonar != null) {
             btnSonar.setText("📡 Sonar (" + stockSonar + ")");
-            btnSonar.setEnabled(stockSonar > 0); // Désactive si 0
+            btnSonar.setEnabled(stockSonar > 0);
         }
     }
 
@@ -135,13 +120,11 @@ public class EcranJeu implements Observateur {
     public void finDePartie(String messageFin, boolean aGagne) {
         miseAJourMessage("FIN : " + messageFin);
         miseAJourGrilles();
-        // Désactiver les boutons à la fin
         if (btnMissile != null) btnMissile.setEnabled(false);
         if (btnBombe != null) btnBombe.setEnabled(false);
         if (btnSonar != null) btnSonar.setEnabled(false);
     }
 
-    // --- GETTERS ---
     public JButton getBtnMissile() { return btnMissile; }
     public JButton getBtnBombe() { return btnBombe; }
     public JButton getBtnSonar() { return btnSonar; }
