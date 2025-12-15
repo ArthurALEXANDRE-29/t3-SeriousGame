@@ -21,6 +21,7 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
         this.vue = vue;
         this.fenetre = fenetre;
 
+        // C'est ici que l'on connecte le contrôleur à la vue !
         vue.setPlacementListener(this);
     }
 
@@ -32,47 +33,48 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
     public void onPlacerNavire(int x, int y, TypeNavire type, boolean vertical) {
         Coordonnee coord = new Coordonnee(x, y);
 
+        // 1. Vérifier si placement possible
         if (!grille.peutPlacer(type.getTaille(), coord, vertical)) {
-            vue.placementEchoue("Impossible de placer ici ! Vérifiez l'espace disponible.");
+            vue.placementEchoue("Impossible de placer le navire ici !");
             return;
         }
 
+        // 2. Créer et placer le navire
         Navire navire = creerNavire(type);
         boolean succes = grille.placerNavire(navire, coord, vertical);
 
         if (succes) {
             navire.setPosition(coord, vertical);
             joueur.ajouterNavire(navire);
+            // 3. Mettre à jour la vue
             vue.navirePlaceAvecSucces(type);
             vue.miseAJourGrilles();
-        } else {
-            vue.placementEchoue("Erreur lors du placement.");
         }
     }
 
     @Override
     public void onPlacementAleatoire() {
-        // 1. On vide tout avant de placer
+        // 1. On vide tout d'abord pour éviter les doublons
         onReinitialiser();
 
-        // 2. On place la flotte
+        // 2. Placement des bateaux
         joueur.placerFlotteAleatoire();
 
-        // 3. On place les pièges (si nécessaire à cette étape)
+        // 3. Placement des pièges (optionnel selon vos règles)
         joueur.placerPiegesAleatoire();
 
-        // 4. Mise à jour de la vue
-        vue.tousNaviresPlaces(); // Active le bouton Valider
+        // 4. Mettre à jour la vue et activer le bouton valider
         vue.miseAJourGrilles();
+        vue.tousNaviresPlaces();
     }
 
     @Override
     public void onReinitialiser() {
         // Vide la grille logique
         grille.reinitialiser();
-        // Vide la liste des navires du joueur
+        // Vide la liste des bateaux du joueur
         joueur.viderNavires();
-        // Met à jour l'affichage (vide)
+        // Met à jour l'affichage
         vue.miseAJourGrilles();
     }
 
@@ -90,7 +92,7 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
             case CONTRE_TORPILLEUR: return new ContreTorpilleur();
             case SOUS_MARIN: return new SousMarin();
             case TORPILLEUR: return new Torpilleur();
-            default: throw new IllegalArgumentException("Type inconnu: " + type);
+            default: throw new IllegalArgumentException("Type inconnu");
         }
     }
 }
