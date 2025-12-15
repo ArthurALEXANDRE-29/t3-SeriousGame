@@ -2,6 +2,7 @@ package controleur;
 
 import modele.jeu.Partie;
 import vue.FenetrePrincipale;
+import vue.EcranFinPartie;
 import javax.swing.*;
 
 public class MainGUI {
@@ -50,10 +51,35 @@ public class MainGUI {
             partie.abonner(fenetre.getEcranJeu()); // On abonne l'écran à la partie
 
             // Création du Contrôleur
-            controleurJeu = new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
+            new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
         }
 
-        // Affichage
+        // NOUVEAU : Configuration des boutons de fin de partie
+        configurerBoutonsFinPartie();
+
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_JEU);
+    }
+
+    // NOUVELLE MÉTHODE :  Configure les boutons de l'écran de fin
+    private static void configurerBoutonsFinPartie() {
+        EcranFinPartie ecranFin = fenetre.getEcranFinPartie();
+
+        if (ecranFin != null) {
+            // Bouton Rejouer :  relance une nouvelle partie
+            ecranFin.getBtnRejouer().addActionListener(e -> {
+                rejouerPartie();
+            });
+
+            // Bouton Quitter : ferme l'application
+            ecranFin.getBtnQuitter().addActionListener(e -> {
+                System.exit(0);
+            });
+        }
+    }
+
+    // NOUVELLE MÉTHODE :  Relance une nouvelle partie
+    private static void rejouerPartie() {
+        // Retourner à l'écran de configuration ou relancer directement
+        fenetre.afficherEcran(FenetrePrincipale.ECRAN_CONFIGURATION);
     }
 }

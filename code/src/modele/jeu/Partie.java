@@ -108,11 +108,11 @@ public class Partie {
             cibleReelle = new Coordonnee(nx, ny);
 
             malusTornadeJoueur--;
-            notifierMessage("⚠️ TORNADE ! Tir dévié vers " + cibleReelle);
+            notifierMessage("⚠️ TORNADE !  Tir dévié vers " + cibleReelle);
         }
 
         // 2. Vérification Munitions
-        modele.arme.Arme arme = attaquant.selectionnerArme(armeSelectionnee);
+        modele.arme.Arme arme = attaquant. selectionnerArme(armeSelectionnee);
         if (arme == null) {
             notifierMessage("Plus de munitions pour cette arme !");
             return;
@@ -124,13 +124,21 @@ public class Partie {
             return;
         }
 
-        attaquant.consommerMunition(armeSelectionnee);
-
         // 3. Tir
         ResultatTir resultat = defenseur.subirTir(cibleReelle, arme);
 
+        // NOUVEAU : Vérification si la case a déjà été touchée
+        if (resultat == ResultatTir.DEJA_TOUCHE) {
+            notifierMessage("⚠️ Case déjà touchée ! Choisissez une autre cible.");
+            notifierGrilles();
+            return; // On ne consomme pas de munition et on ne passe pas le tour
+        }
+
+        // Consommer la munition seulement si le tir est valide
+        attaquant.consommerMunition(armeSelectionnee);
+
         // 4. Analyse du résultat (Pièges & Stats)
-        if (resultat == ResultatTir.PIEGE_TROU_NOIR) {
+        if (resultat == ResultatTir. PIEGE_TROU_NOIR) {
             attaquant.getGrille().recevoirTir(cibleReelle);
             notifierMessage("TROU NOIR ! Le tir se retourne contre vous.");
         } else if (resultat == ResultatTir.PIEGE_TORNADE) {
