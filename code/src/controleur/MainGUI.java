@@ -17,11 +17,12 @@ public class MainGUI {
             // 1. Création de la fenêtre
             fenetre = new FenetrePrincipale();
 
-            // 2. Branchement du bouton de configuration (si tu as l'écran de config)
+            // 2. Branchement du bouton de configuration
             if (fenetre.getEcranConfiguration() != null) {
-                fenetre.getEcranConfiguration().getBtnValider().addActionListener(e -> lancerPartie());
+                // CORRECTION : On va vers l'écran de placement au lieu de lancer direct
+                fenetre.getEcranConfiguration().getBtnValider().addActionListener(e -> allerVersPlacement());
             } else {
-                // Sinon lancement direct (mode debug)
+                // Mode debug (si pas d'écran config)
                 lancerPartie();
             }
 
@@ -29,62 +30,96 @@ public class MainGUI {
         });
     }
 
-    private static void lancerPartie() {
-        // 1. Récupération de la taille (défaut 10 si pas de config)
+    /**
+     * NOUVELLE MÉTHODE : Gère la transition Configuration -> Placement
+     */
+    private static void allerVersPlacement() {
+        // 1. Récupération de la configuration
         int taille = 10;
         if (fenetre.getEcranConfiguration() != null) {
             taille = fenetre.getEcranConfiguration().getTailleGrille();
         }
 
-        // 2. Création du Modèle (si pas déjà fait)
-        // Note : Si tu viens de l'écran de placement, 'partie' existe déjà,
-        // mais pour l'instant on en recrée une pour assurer le coup.
+        // 2. Création de la Partie (le Modèle)
         if (partie == null) {
             partie = new Partie(taille);
         }
 
-        // 3. Création de la Vue Jeu
+        // 3. Premier placement aléatoire pour que le joueur voie ses bateaux
+        // Note : Il faudra adapter Partie.demarrerPartie() pour ne pas les replacer une 2ème fois.
+        partie.getJoueurHumain().getGrille().reinitialiser();
+        partie.getJoueurHumain().placerFlotteAleatoire();
+        // On place aussi les pièges si besoin, ou on attend le début de partie
+        partie.getJoueurHumain().placerPiegesAleatoire();
+
+        // 4. Initialisation de l'écran de placement dans la Vue
+        fenetre.initialiserEcranPlacement(partie.getJoueurHumain().getGrille());
+
+        // 5. Branchement des boutons de l'écran de placement
+        if (fenetre.getEcranPlacement() != null) {
+
+            // Bouton "Nouveau Placement Aléatoire"
+            fenetre.getEcranPlacement().getBtnPlacementAleatoire().addActionListener(e -> {
+                partie.getJoueurHumain().getGrille().reinitialiser();
+                partie.getJoueurHumain().placerFlotteAleatoire();
+                partie.getJoueurHumain().placerPiegesAleatoire();
+
+                // Mise à jour visuelle
+                fenetre.mettreAJourEcranPlacement(partie.getJoueurHumain().getGrille());
+            });
+
+            // Bouton "Valider et Commencer" -> Lancement du jeu
+            fenetre.getEcranPlacement().getBtnValider().addActionListener(e -> lancerPartie());
+        }
+
+        // 6. Affichage de l'écran
+        fenetre.afficherEcran(FenetrePrincipale.ECRAN_PLACEMENT);
+    }
+
+    private static void lancerPartie() {
+        // Sécurité : si on arrive ici sans passer par allerVersPlacement (ex: debug)
+        if (partie == null) {
+            partie = new Partie(10);
+            partie.getJoueurHumain().placerFlotteAleatoire();
+        }
+
+        // 1. Création de la Vue Jeu
         fenetre.initialiserEcranJeu(
                 partie.getJoueurHumain().getGrille(),
                 partie.getOrdi().getGrille()
         );
 
-        // 4. LIAISON OBSERVATEUR (Il faut le faire AVANT de démarrer !)
+        // 2. Abonnement (Observer)
         if (fenetre.getEcranJeu() != null) {
-            partie.abonner(fenetre.getEcranJeu()); // On branche les écouteurs
-
-            // Création du Contrôleur
+            partie.abonner(fenetre.getEcranJeu());
             controleurJeu = new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
         }
 
-        // 5. Affichage
+        // 3. Gestion de la fin de partie (Rejouer / Quitter)
+        configurerBoutonsFinPartie();
+
+        // 4. Affichage de l'écran de jeu
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_JEU);
 
-        // 6. DÉMARRAGE (Maintenant que tout le monde écoute, on lance !)
-        // Cela va déclencher notifierStats() qui mettra à jour les boutons immédiatement.
+        // 5. Démarrage de la partie
+        // IMPORTANT : Vérifiez que partie.demarrerPartie() ne re-mélange pas tout !
         partie.demarrerPartie();
     }
 
-    // NOUVELLE MÉTHODE :  Configure les boutons de l'écran de fin
     private static void configurerBoutonsFinPartie() {
         EcranFinPartie ecranFin = fenetre.getEcranFinPartie();
-
         if (ecranFin != null) {
-            // Bouton Rejouer :  relance une nouvelle partie
-            ecranFin.getBtnRejouer().addActionListener(e -> {
-                rejouerPartie();
-            });
+            // Pour éviter d'ajouter plusieurs fois les listeners si on rejoue
+            for (var l : ecranFin.getBtnRejouer().getActionListeners()) ecranFin.getBtnRejouer().removeActionListener(l);
+            for (var l : ecranFin.getBtnQuitter().getActionListeners()) ecranFin.getBtnQuitter().removeActionListener(l);
 
-            // Bouton Quitter : ferme l'application
-            ecranFin.getBtnQuitter().addActionListener(e -> {
-                System.exit(0);
-            });
+            ecranFin.getBtnRejouer().addActionListener(e -> rejouerPartie());
+            ecranFin.getBtnQuitter().addActionListener(e -> System.exit(0));
         }
     }
 
-    // NOUVELLE MÉTHODE :  Relance une nouvelle partie
     private static void rejouerPartie() {
-        // Retourner à l'écran de configuration ou relancer directement
+        partie = null; // On reset le modèle
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_CONFIGURATION);
     }
 }
