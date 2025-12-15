@@ -3,27 +3,30 @@ package modele.jeu;
 import java.util.ArrayList;
 import java.util.List;
 import modele.Coordonnee;
-import modele. Observable;
 import modele.Observateur;
+import modele.jeu.ResultatTir;
 import modele.arme.TypeArme;
-import modele. joueur.Joueur;
+import modele.joueur.Joueur;
+import modele.jeu.Case;
+import modele.jeu.EtatCase;
 
-public class Partie implements Observable {
+public class Partie {
+
+    // Liste des observateurs
     private List<Observateur> observateurs;
 
     private Joueur joueurHumain;
     private Joueur ordi;
-
     private Joueur joueurCourant;
     private boolean enCours;
     private String messageInfo;
 
-    // --- STATISTIQUES (E3) ---
+    // --- STATISTIQUES ---
     private int numeroTour = 0;
     private int tirsJoueurDansEau = 0;
     private int tirsOrdiDansEau = 0;
 
-    // --- EFFET TORNADE (C4) ---
+    // --- MALUS (Tornade) ---
     private int malusTornadeJoueur = 0;
     private int malusTornadeOrdi = 0;
 
@@ -34,161 +37,122 @@ public class Partie implements Observable {
         this.enCours = false;
     }
 
-    // --- MÉTHODES DE JEU ---
+    // --- GESTION DES OBSERVATEURS ---
+
+    public void abonner(Observateur o) {
+        if (!observateurs.contains(o)) {
+            observateurs.add(o);
+        }
+    }
+
+    public void desabonner(Observateur o) {
+        observateurs.remove(o);
+    }
+
+    // --- NOTIFICATIONS (Les 4 méthodes) ---
+
+    private void notifierGrilles() {
+        for (Observateur o : observateurs) o.miseAJourGrilles();
+    }
+
+    private void notifierMessage(String msg) {
+        this.messageInfo = msg;
+        for (Observateur o : observateurs) {
+            o.miseAJourMessage(msg); // C'est ici qu'on appelle la bonne méthode
+        }
+    }
+
+    private void notifierStats() {
+        for (Observateur o : observateurs) {
+            o.miseAJourStats(numeroTour, tirsJoueurDansEau, tirsOrdiDansEau, malusTornadeJoueur);
+        }
+    }
+
+    private void notifierFin(String msg, boolean gagne) {
+        for (Observateur o : observateurs) o.finDePartie(msg, gagne);
+    }
+
+    // --- LOGIQUE DE JEU ---
 
     public void initialiserPartie() {
         joueurHumain.placerFlotteAleatoire();
         ordi.placerFlotteAleatoire();
-
         joueurHumain.placerPiegesAleatoire();
         ordi.placerPiegesAleatoire();
 
         joueurCourant = joueurHumain;
         enCours = true;
         numeroTour = 1;
-        messageInfo = "La partie commence !  À vous de jouer.";
 
-        notifierMiseAJourGrilles();
-        notifierMiseAJourMessage(messageInfo);
-        notifierMiseAJourStats();
+        notifierGrilles();
+        notifierMessage("La partie commence ! À vous de jouer.");
+        notifierStats();
     }
 
     public void demarrerPartie() {
-        joueurCourant = joueurHumain;
-        enCours = true;
-        numeroTour = 1;
-        messageInfo = "La partie commence !  À vous de jouer.";
-
-        notifierMiseAJourGrilles();
-        notifierMiseAJourMessage(messageInfo);
-        notifierMiseAJourStats();
+        initialiserPartie();
     }
 
-    public void jouerCoup(Coordonnee cible, TypeArme armeSelectionnee) {
+    public void jouerCoup(Coordonnee cibleBrute, TypeArme armeSelectionnee) {
         if (!enCours || joueurCourant != joueurHumain) return;
 
-        Joueur adversaire = ordi;
-        int tailleGrille = adversaire.getGrille().getTaille();
+        Joueur attaquant = joueurHumain;
+        Joueur defenseur = ordi;
+        int taille = defenseur.getGrille().getTaille();
 
-        // CORRECTION : Vérifier d'abord si la case INITIALE a déjà été touchée
-        // (sauf si on est sous effet tornade, car la case finale sera différente)
-        Case caseInitiale = adversaire.getGrille().getCase(cible);
-        if (malusTornadeJoueur == 0 && caseInitiale != null && estCaseDejaTouchee(caseInitiale)) {
-            messageInfo = "Case déjà visée ! Choisissez une autre case.";  // CORRECTION:  = au lieu de +=
-            notifierMiseAJourMessage(messageInfo);
-            return;
-        }
-
-        // EFFET TORNADE :  Modifier les coordonnées si le joueur est sous l'effet
-        Coordonnee cibleFinale = cible;
+        // 1. Gestion Tornade (Déviation)
+        Coordonnee cibleReelle = cibleBrute;
         if (malusTornadeJoueur > 0) {
-            cibleFinale = modifierCoordonnesTornade(cible, tailleGrille);
+            int nx = (cibleBrute.getX() + 5) % taille;
+            int ny = (cibleBrute.getY() + 5) % taille;
+            cibleReelle = new Coordonnee(nx, ny);
+
             malusTornadeJoueur--;
-            messageInfo = "⚠️ TORNADE !  Tir dévié de " + cible + " vers " + cibleFinale;
-
-            // CORRECTION : Si la case finale est déjà touchée, on tire quand même
-            // (selon le README :  "le tir est considéré valide si la case initiale est valide")
-            // Donc on ne bloque pas, le tir aura juste un résultat DEJA_TOUCHE
-        } else {
-            messageInfo = "";  // Reset du message si pas de tornade
+            notifierMessage("⚠️ TORNADE ! Tir dévié vers " + cibleReelle);
         }
 
-        // 1. Sélection de l'arme
-        modele. arme.Arme arme = joueurHumain.selectionnerArme(armeSelectionnee);
+        // 2. Vérification Munitions
+        modele.arme.Arme arme = attaquant.selectionnerArme(armeSelectionnee);
         if (arme == null) {
-            messageInfo = "Plus de munitions pour cette arme ! ";
-            notifierMiseAJourMessage(messageInfo);
+            notifierMessage("Plus de munitions pour cette arme !");
             return;
         }
 
-        // Vérification spéciale pour le Sonar
-        if (armeSelectionnee == TypeArme. SONAR && !joueurHumain. aSousMarinVivant()) {
-            messageInfo = "⚠️ Impossible d'utiliser le sonar : votre sous-marin est détruit ! ";
-            notifierMiseAJourMessage(messageInfo);
+        // Vérification Sonar
+        if (armeSelectionnee == TypeArme.SONAR && !attaquant.aSousMarinVivant()) {
+            notifierMessage("Impossible : Sous-marin détruit !");
             return;
         }
 
-        // 2. Tir sur l'adversaire
-        ResultatTir resultat = adversaire.subirTir(cibleFinale, arme);
-        joueurHumain.consommerMunition(armeSelectionnee);
+        attaquant.consommerMunition(armeSelectionnee);
 
-        // 3. Gérer les effets des pièges
-        resultat = gererEffetPiege(resultat, cibleFinale, joueurHumain, adversaire);
+        // 3. Tir
+        ResultatTir resultat = defenseur.subirTir(cibleReelle, arme);
 
-        // 4. Mise à jour des statistiques
-        if (resultat == ResultatTir.MANQUE) {
-            tirsJoueurDansEau++;
-        }
-
-        // 5. Mise à jour du message
-        if (messageInfo.isEmpty()) {
-            messageInfo = "Tir en " + cibleFinale + " :  " + resultat;
+        // 4. Analyse du résultat (Pièges & Stats)
+        if (resultat == ResultatTir.PIEGE_TROU_NOIR) {
+            attaquant.getGrille().recevoirTir(cibleReelle);
+            notifierMessage("TROU NOIR ! Le tir se retourne contre vous.");
+        } else if (resultat == ResultatTir.PIEGE_TORNADE) {
+            malusTornadeJoueur = 3;
+            notifierMessage("TORNADE ! Vous êtes maudit pour 3 tours.");
         } else {
-            messageInfo += " | Résultat : " + resultat;
+            // Stats : Tir dans l'eau ?
+            if (resultat == ResultatTir.MANQUE) tirsJoueurDansEau++;
+            notifierMessage("Tir en " + cibleReelle + " : " + resultat);
         }
 
-        // 6. Vérification de victoire
-        if (adversaire.aPerdu()) {
+        // 5. Mises à jour visuelles
+        notifierGrilles();
+        notifierStats();
+
+        // 6. Fin de partie ou Tour suivant
+        if (defenseur.aPerdu()) {
             enCours = false;
-            messageInfo = "🎉 BRAVO ! Vous avez gagné !";
-            notifierMiseAJourGrilles();
-            notifierFinDePartie(messageInfo, true);
+            notifierFin("VICTOIRE ! Vous avez gagné.", true);
         } else {
             passerTour();
-            notifierMiseAJourGrilles();
-            notifierMiseAJourMessage(messageInfo);
-            notifierMiseAJourStats();
         }
-    }
-
-    /**
-     * Gère l'effet des pièges quand ils sont touchés
-     */
-    private ResultatTir gererEffetPiege(ResultatTir resultat, Coordonnee cible,
-                                        Joueur tireur, Joueur victime) {
-        if (resultat == ResultatTir.PIEGE_TROU_NOIR) {
-            messageInfo += " | 🕳️ TROU NOIR ! Tir redirigé sur votre grille ! ";
-
-            // Rediriger le tir sur la grille du tireur
-            ResultatTir resultatRedirige = tireur.getGrille().recevoirTir(cible);
-            messageInfo += " | Impact :  " + resultatRedirige;
-
-            return resultatRedirige;
-        }
-
-        if (resultat == ResultatTir.PIEGE_TORNADE) {
-            messageInfo += " | 🌪️ TORNADE ! Vos 3 prochains tirs seront déviés !";
-
-            // Appliquer le malus au tireur
-            if (tireur == joueurHumain) {
-                malusTornadeJoueur = 3;
-            } else {
-                malusTornadeOrdi = 3;
-            }
-
-            return ResultatTir. MANQUE;
-        }
-
-        return resultat;
-    }
-
-    /**
-     * Modifie les coordonnées selon l'effet tornade
-     */
-    private Coordonnee modifierCoordonnesTornade(Coordonnee originale, int tailleGrille) {
-        int newX = (originale.getX() + 5) % tailleGrille;
-        int newY = (originale.getY() + 5) % tailleGrille;
-        return new Coordonnee(newX, newY);
-    }
-
-    /**
-     * Vérifie si une case a déjà été touchée
-     */
-    private boolean estCaseDejaTouchee(Case c) {
-        EtatCase etat = c.getEtat();
-        return etat == EtatCase.TIR_MANQUE ||
-                etat == EtatCase.NAV_TOUCHE ||
-                etat == EtatCase.NAV_COULE;
     }
 
     private void passerTour() {
@@ -197,108 +161,44 @@ public class Partie implements Observable {
 
         joueurCourant = joueurHumain;
         numeroTour++;
+        notifierStats(); // +1 tour
 
         if (joueurHumain.aPerdu()) {
             enCours = false;
-            messageInfo = "💀 PERDU ! L'ordinateur a gagné. ";
-            notifierFinDePartie(messageInfo, false);
+            notifierFin("DÉFAITE... L'ordinateur a gagné.", false);
         }
     }
 
     private void jouerTourIA() {
-        int taille = joueurHumain.getGrille().getTaille();
-        Coordonnee cible;
+        int t = joueurHumain.getGrille().getTaille();
+        int x = (int)(Math.random() * t);
+        int y = (int)(Math.random() * t);
+        Coordonnee c = new Coordonnee(x, y);
 
-        // L'IA cherche une case non touchée
-        int tentatives = 0;
-        int maxTentatives = taille * taille;
-
-        do {
-            int x = (int) (Math.random() * taille);
-            int y = (int) (Math.random() * taille);
-            cible = new Coordonnee(x, y);
-            tentatives++;
-
-            if (tentatives > maxTentatives) {
-                return;
-            }
-        } while (estCaseDejaTouchee(joueurHumain.getGrille().getCase(cible)));
-
-        // EFFET TORNADE pour l'IA
-        Coordonnee cibleFinale = cible;
+        // Gestion Tornade IA
         if (malusTornadeOrdi > 0) {
-            cibleFinale = modifierCoordonnesTornade(cible, taille);
+            c = new Coordonnee((x+5)%t, (y+5)%t);
             malusTornadeOrdi--;
-            messageInfo += " | 🌪️ L'IA est sous tornade ! ";
         }
 
-        // L'IA utilise toujours le Missile Standard
-        modele.arme.Arme armeIA = ordi.selectionnerArme(TypeArme.MISSILE);
-        ResultatTir res = joueurHumain.subirTir(cibleFinale, armeIA);
+        modele.arme.Arme arme = ordi.selectionnerArme(TypeArme.MISSILE);
+        ResultatTir res = joueurHumain.subirTir(c, arme);
 
-        // Gérer les pièges pour l'IA aussi
-        res = gererEffetPiege(res, cibleFinale, ordi, joueurHumain);
+        if (res == ResultatTir.PIEGE_TORNADE) malusTornadeOrdi = 3;
+        if (res == ResultatTir.MANQUE) tirsOrdiDansEau++;
 
-        // Mise à jour des statistiques IA
-        if (res == ResultatTir.MANQUE) {
-            tirsOrdiDansEau++;
-        }
-
-        messageInfo += " | IA tire en " + cibleFinale + " (" + res + ")";
+        // On complète le message pour dire ce que l'IA a fait
+        notifierMessage(messageInfo + " | IA joue en " + c + " (" + res + ")");
+        notifierGrilles();
     }
 
-    // --- GETTERS STATISTIQUES ---
+    // Getters
+    public Joueur getJoueurHumain() { return joueurHumain; }
+    public Joueur getOrdi() { return ordi; }
+    public boolean estEnCours() { return enCours; }
+    public String getMessageInfo() { return messageInfo; }
+
     public int getNumeroTour() { return numeroTour; }
     public int getTirsJoueurDansEau() { return tirsJoueurDansEau; }
     public int getTirsOrdiDansEau() { return tirsOrdiDansEau; }
-    public int getMalusTornadeJoueur() { return malusTornadeJoueur; }
-    public int getMalusTornadeOrdi() { return malusTornadeOrdi; }
-
-    // --- GETTERS ---
-    public Joueur getJoueurHumain() { return joueurHumain; }
-    public Joueur getOrdi() { return ordi; }
-    public String getMessageInfo() { return messageInfo; }
-    public boolean estEnCours() { return enCours; }
-
-    // --- IMPLÉMENTATION OBSERVABLE ---
-
-    @Override
-    public void ajouterObservateur(Observateur o) {
-        if (o != null && !observateurs.contains(o)) {
-            observateurs.add(o);
-        }
-    }
-
-    @Override
-    public void supprimerObservateur(Observateur o) {
-        observateurs.remove(o);
-    }
-
-    @Override
-    public void notifierMiseAJourGrilles() {
-        for (Observateur o : observateurs) {
-            o.miseAJourGrilles();
-        }
-    }
-
-    @Override
-    public void notifierMiseAJourMessage(String message) {
-        for (Observateur o : observateurs) {
-            o.miseAJourMessage(message);
-        }
-    }
-
-    @Override
-    public void notifierMiseAJourStats() {
-        for (Observateur o : observateurs) {
-            o.miseAJourStats(numeroTour, tirsJoueurDansEau, tirsOrdiDansEau, malusTornadeJoueur);
-        }
-    }
-
-    @Override
-    public void notifierFinDePartie(String message, boolean victoire) {
-        for (Observateur o : observateurs) {
-            o.finDePartie(message, victoire);
-        }
-    }
 }

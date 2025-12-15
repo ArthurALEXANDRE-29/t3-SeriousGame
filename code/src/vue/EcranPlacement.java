@@ -88,18 +88,23 @@ public class EcranPlacement extends JPanel implements Observateur {
 
     // --- IMPLÉMENTATION OBSERVATEUR ---
     @Override
-    public void miseAJourTir() {
-        if (vueGrilleJoueur != null) vueGrilleJoueur. repaint();
+    public void miseAJourGrilles() {
+        // Anciennement miseAJourTir
+        if (vueGrilleJoueur != null) vueGrilleJoueur.repaint();
     }
 
     @Override
-    public void changementMessage(String nouveauMessage) {
+    public void miseAJourMessage(String nouveauMessage) {
         if (lblInfo != null) lblInfo.setText(nouveauMessage);
+    }
+
+    // C'est la méthode qui manquait et qui causait l'erreur !
+    @Override
+    public void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade) {
     }
 
     @Override
     public void finDePartie(String messageFin, boolean joueurAGagne) {
-        // Non utilisé pour cet écran
     }
 
     // --- GETTERS ---

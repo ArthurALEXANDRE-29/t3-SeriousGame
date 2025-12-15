@@ -1,37 +1,16 @@
 package modele;
 
-/**
- * Interface pour le pattern Observer.
- * Utilise des méthodes par défaut pour que chaque observateur
- * n'implémente que ce dont il a besoin.
- */
 public interface Observateur {
 
-    /**
-     * Appelé quand les grilles doivent être rafraîchies (après un tir)
-     */
-    default void miseAJourGrilles() {
-        // Implémentation par défaut vide
-    }
+    // 1. Pour redessiner les bateaux/tirs
+    void miseAJourGrilles();
 
-    /**
-     * Appelé quand le message d'information change
-     */
-    default void miseAJourMessage(String message) {
-        // Implémentation par défaut vide
-    }
+    // 2. Pour le texte en haut (Touché, Coulé...)
+    void miseAJourMessage(String message);
 
-    /**
-     * Appelé quand les statistiques changent (tour, tirs, etc.)
-     */
-    default void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade) {
-        // Implémentation par défaut vide
-    }
+    // 3. Pour les compteurs en bas (Tour 5, 2 ploufs...) -> NOUVEAU
+    void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade);
 
-    /**
-     * Appelé quand la partie se termine
-     */
-    default void finDePartie(String message, boolean victoire) {
-        // Implémentation par défaut vide
-    }
+    // 4. Pour la fin
+    void finDePartie(String message, boolean victoire);
 }

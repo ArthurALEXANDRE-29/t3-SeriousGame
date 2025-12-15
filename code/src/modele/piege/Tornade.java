@@ -23,6 +23,10 @@ public class Tornade extends Piege {
         return true;
     }
 
+    @Override
+    public String getNom() {
+        return "Tornade";
+    }
     /**
      * Modifie les coordonnées selon l'effet tornade.
      */

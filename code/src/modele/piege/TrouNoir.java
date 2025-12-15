@@ -18,6 +18,11 @@ public class TrouNoir extends Piege {
     }
 
     @Override
+    public String getNom() {
+        return "Trou Noir";
+    }
+
+    @Override
     public boolean declencher() {
         return true; // Signal que le tir doit être redirigé
     }
