@@ -121,6 +121,9 @@ public class Joueur {
 
     public Grille getGrille() { return grille; }
     public String getNom() { return nom; }
+    public int getStock(TypeArme type) {
+        return inventaire.getStock(type);
+    }
 
     // Vérifie si le joueur a perdu (tous navires coulés)
     public boolean aPerdu() {

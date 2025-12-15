@@ -98,9 +98,10 @@ public class EcranPlacement extends JPanel implements Observateur {
         if (lblInfo != null) lblInfo.setText(nouveauMessage);
     }
 
-    // C'est la méthode qui manquait et qui causait l'erreur !
+
     @Override
-    public void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade) {
+    public void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade, int stockBombe, int stockSonar) {
+        // Pas besoin de stats ici
     }
 
     @Override

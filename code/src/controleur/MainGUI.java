@@ -30,34 +30,39 @@ public class MainGUI {
     }
 
     private static void lancerPartie() {
-        // Récupération de la taille (défaut 10 si pas de config)
+        // 1. Récupération de la taille (défaut 10 si pas de config)
         int taille = 10;
         if (fenetre.getEcranConfiguration() != null) {
             taille = fenetre.getEcranConfiguration().getTailleGrille();
         }
 
-        // Création du Modèle
-        partie = new Partie(taille);
-        partie.demarrerPartie();
+        // 2. Création du Modèle (si pas déjà fait)
+        // Note : Si tu viens de l'écran de placement, 'partie' existe déjà,
+        // mais pour l'instant on en recrée une pour assurer le coup.
+        if (partie == null) {
+            partie = new Partie(taille);
+        }
 
-        // Création de la Vue Jeu
+        // 3. Création de la Vue Jeu
         fenetre.initialiserEcranJeu(
                 partie.getJoueurHumain().getGrille(),
                 partie.getOrdi().getGrille()
         );
 
-        // LIAISON OBSERVATEUR (Le point important !)
+        // 4. LIAISON OBSERVATEUR (Il faut le faire AVANT de démarrer !)
         if (fenetre.getEcranJeu() != null) {
-            partie.abonner(fenetre.getEcranJeu()); // On abonne l'écran à la partie
+            partie.abonner(fenetre.getEcranJeu()); // On branche les écouteurs
 
             // Création du Contrôleur
-            new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
+            controleurJeu = new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
         }
 
-        // NOUVEAU : Configuration des boutons de fin de partie
-        configurerBoutonsFinPartie();
-
+        // 5. Affichage
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_JEU);
+
+        // 6. DÉMARRAGE (Maintenant que tout le monde écoute, on lance !)
+        // Cela va déclencher notifierStats() qui mettra à jour les boutons immédiatement.
+        partie.demarrerPartie();
     }
 
     // NOUVELLE MÉTHODE :  Configure les boutons de l'écran de fin

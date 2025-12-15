@@ -53,7 +53,7 @@ public class EcranJeu implements Observateur {
 
 
         JPanel panelBoutons = new JPanel();
-        btnMissile = new JButton("Missile");
+        btnMissile = new JButton("\uD83D\uDE80 Missile");
         btnBombe = new JButton("Bombe");
         btnSonar = new JButton("Sonar");
 
@@ -110,13 +110,24 @@ public class EcranJeu implements Observateur {
     }
 
     @Override
-    public void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade) {
+    public void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade, int stockBombe, int stockSonar) {
+        // Stats dans le label principal
         String stats = String.format(" [Tour: %d | Eau(J): %d | Eau(IA): %d]", tour, tirsJoueurEau, tirsOrdiEau);
         if (malusTornade > 0) stats += " 🌪️ MALUS";
 
         if (lblMessage != null) {
             String current = lblMessage.getText().split(" \\[")[0];
             lblMessage.setText(current + stats);
+        }
+
+        // Mise à jour du texte des boutons
+        if (btnBombe != null) {
+            btnBombe.setText("💣 Bombe (" + stockBombe + ")");
+            btnBombe.setEnabled(stockBombe > 0); // Désactive si 0
+        }
+        if (btnSonar != null) {
+            btnSonar.setText("📡 Sonar (" + stockSonar + ")");
+            btnSonar.setEnabled(stockSonar > 0); // Désactive si 0
         }
     }
 

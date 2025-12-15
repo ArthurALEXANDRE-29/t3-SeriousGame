@@ -63,8 +63,11 @@ public class Partie {
     }
 
     private void notifierStats() {
+        int stockBombe = joueurHumain.getStock(TypeArme.BOMBE);
+        int stockSonar = joueurHumain.getStock(TypeArme.SONAR);
+
         for (Observateur o : observateurs) {
-            o.miseAJourStats(numeroTour, tirsJoueurDansEau, tirsOrdiDansEau, malusTornadeJoueur);
+            o.miseAJourStats(numeroTour, tirsJoueurDansEau, tirsOrdiDansEau, malusTornadeJoueur, stockBombe, stockSonar);
         }
     }
 
