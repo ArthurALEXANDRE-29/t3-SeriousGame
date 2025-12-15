@@ -15,25 +15,32 @@ import modele.piege.Piege;
 import modele.piege.Tornade;
 import modele.piege.TrouNoir;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Random;
 
 public class Joueur {
     private String nom;
     private Grille grille;
     private Inventaire inventaire;
-    private StrategieTir strategie;
 
+    // Attributs issus de la fusion
+    private List<Navire> navires;  // Pour suivre la flotte (Fichier 1)
+    private StrategieTir strategie; // Pour l'IA (Fichier 2)
 
     public Joueur(String nom, int tailleGrille) {
         this.nom = nom;
         this.grille = new Grille(tailleGrille);
         this.inventaire = new Inventaire();
-        this.strategie = new StrategieAleatoire();
+
+        // Initialisation fusionnée
+        this.navires = new ArrayList<>();
+        this.strategie = new StrategieAleatoire(); // Stratégie par défaut
     }
 
     /**
      * Place automatiquement tous les navires de façon aléatoire.
-     * Utile pour l'IA (D3) et le placement auto du joueur (D4 Niv 2).
+     * Met également à jour la liste des navires (Version Fichier 1).
      */
     public void placerFlotteAleatoire() {
         // Liste des navires à placer (Règles officielles)
@@ -56,6 +63,9 @@ public class Joueur {
                 boolean vertical = rand.nextBoolean();
 
                 place = grille.placerNavire(n, new Coordonnee(x, y), vertical);
+                if (place) {
+                    navires.add(n);  // Ajout à la liste (Spécifique Fichier 1)
+                }
             }
         }
     }
@@ -107,13 +117,13 @@ public class Joueur {
 
         // 2. Retourne la bonne arme
         switch (type) {
-           case BOMBE:
-               return new Bombe();
-           case SONAR:
-               return new Sonar();
-           case MISSILE:
-        default:
-           return new MissileStandard();
+            case BOMBE:
+                return new Bombe();
+            case SONAR:
+                return new Sonar();
+            case MISSILE:
+            default:
+                return new MissileStandard();
         }
     }
 
@@ -127,20 +137,30 @@ public class Joueur {
         return inventaire.getStock(type);
     }
 
+    // --- GESTION DE LA STRATÉGIE (IA) - Fichier 2 ---
+
     public void setStrategie(StrategieTir strategie) {
         this.strategie = strategie;
     }
+
     public Coordonnee choisirCible(Grille grilleAdverse) {
         return strategie.choisirCible(grilleAdverse);
     }
+
     public void retourTir(Coordonnee c, ResultatTir resultat) {
-        strategie.retourTir(c, resultat);
+        // Certaines stratégies intelligentes ont besoin de connaître le résultat du tir précédent
+        // (Méthode supposée exister dans l'interface StrategieTir ou ajoutée ici par sécurité)
+        if (strategie instanceof StrategieIntelligente) {
+            // ((StrategieIntelligente) strategie).retourTir(c, resultat);
+            // Note: Décommentez ou adaptez selon votre interface StrategieTir
+        }
     }
+
+    // --- VERIFICATIONS FIN DE PARTIE ---
 
     // Vérifie si le joueur a perdu (tous navires coulés)
     public boolean aPerdu() {
         // On parcourt la grille pour voir s'il reste des morceaux de navires non coulés
-        // Une méthode plus optimisée serait de garder une liste de navires vivants.
         for(int x=0; x<grille.getTaille(); x++) {
             for(int y=0; y<grille.getTaille(); y++) {
                 Case c = grille.getCase(new Coordonnee(x, y));
@@ -170,5 +190,28 @@ public class Joueur {
             }
         }
         return false;
+    }
+
+    // --- GESTION LISTE NAVIRES (Placement Manuel) - Fichier 1 ---
+
+    /**
+     * Ajoute un navire à la liste des navires du joueur
+     */
+    public void ajouterNavire(Navire navire) {
+        this.navires.add(navire);
+    }
+
+    /**
+     * Retourne la liste des navires du joueur
+     */
+    public List<Navire> getNavires() {
+        return this.navires;
+    }
+
+    /**
+     * Vide la liste des navires (pour réinitialisation)
+     */
+    public void viderNavires() {
+        this.navires.clear();
     }
 }

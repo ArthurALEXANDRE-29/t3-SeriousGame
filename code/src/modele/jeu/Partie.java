@@ -167,6 +167,20 @@ public class Partie {
         notifierGrilles();
     }
 
+    /**
+     * Démarre la partie sans replacer les navires du joueur humain
+     * (utilisé quand le joueur a placé ses navires manuellement)
+     */
+    public void demarrerPartieSansPlacement() {
+        joueurCourant = joueurHumain;
+        enCours = true;
+        numeroTour = 1;
+
+        notifierGrilles();
+        notifierMessage("La partie commence ! À vous de jouer.");
+        notifierStats();
+    }
+
     public Joueur getJoueurHumain() { return joueurHumain; }
     public Joueur getOrdi() { return ordi; }
     public boolean estEnCours() { return enCours; }
