@@ -2,25 +2,25 @@ package modele.jeu;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
+import java.util. Random;
+
 import modele. Coordonnee;
-import modele.Observateur;
+import modele. Observateur;
+import modele.arme. Arme;
+import modele.arme. Sonar;
 import modele.arme. TypeArme;
 import modele.joueur.Joueur;
 import modele.joueur. StrategieIntelligente;
 
+/**
+ * Gère le déroulement d'une partie de bataille navale.
+ * Coordonne les actions entre le joueur humain et l'ordinateur.
+ *
+ * @version 1.0
+ */
 public class Partie {
 
-    private List<Observateur> observateurs;
-    private Joueur joueurHumain;
-    private Joueur ordi;
-    private Joueur joueurCourant;
-    private boolean enCours;
-    private String messageInfo;
-    private ConfigurationJeu config;
-    private Random random;
-
-    // CODES UNICODE SÛRS
+    // Constantes pour les emojis (Unicode)
     private static final String E_WARNING = "\u26A0";
     private static final String E_TORNADE = "\uD83C\uDF2A";
     private static final String E_TROU_NOIR = "\u26AB";
@@ -29,313 +29,415 @@ public class Partie {
     private static final String E_ILE = "\uD83C\uDFDD";
     private static final String E_ROBOT = "\uD83E\uDD16";
 
-    private int numeroTour = 0;
-    private int tirsJoueurDansEau = 0;
-    private int tirsOrdiDansEau = 0;
-    private int malusTornadeJoueur = 0;
-    private int malusTornadeOrdi = 0;
+    // Probabilités pour l'IA
+    private static final int PROBA_IA_BOMBE = 20;
+    private static final int PROBA_IA_SONAR = 15;
 
+    // Décalage tornade
+    private static final int DECALAGE_TORNADE = 5;
+    private static final int DUREE_MALUS_TORNADE = 3;
+
+    private final List<Observateur> observateurs;
+    private final Joueur joueurHumain;
+    private final Joueur ordi;
+    private final ConfigurationJeu config;
+    private final Random random;
+
+    private Joueur joueurCourant;
+    private boolean enCours;
+    private String messageInfo;
+    private int numeroTour;
+    private int tirsJoueurDansEau;
+    private int tirsOrdiDansEau;
+    private int malusTornadeJoueur;
+    private int malusTornadeOrdi;
+
+    /**
+     * Constructeur de la partie.
+     *
+     * @param config La configuration de la partie
+     */
     public Partie(ConfigurationJeu config) {
         this.config = config;
-        this.observateurs = new ArrayList<>();
+        this. observateurs = new ArrayList<>();
         this.random = new Random();
         this.joueurHumain = new Joueur("Joueur", config.getTailleGrille());
         this.ordi = new Joueur("Ordinateur", config.getTailleGrille());
         this.ordi.setStrategie(new StrategieIntelligente());
         this.enCours = false;
 
-        // En mode île, configurer les joueurs
+        initialiserCompteurs();
+
         if (config.isModeIle()) {
             joueurHumain.configurerModeIle();
             ordi.configurerModeIle();
         }
     }
 
-    public void abonner(Observateur o) {
-        if (! observateurs.contains(o)) observateurs.add(o);
+    /**
+     * Initialise tous les compteurs à zéro.
+     */
+    private void initialiserCompteurs() {
+        numeroTour = 0;
+        tirsJoueurDansEau = 0;
+        tirsOrdiDansEau = 0;
+        malusTornadeJoueur = 0;
+        malusTornadeOrdi = 0;
     }
 
+    /**
+     * Abonne un observateur aux notifications de la partie.
+     *
+     * @param o L'observateur à abonner
+     */
+    public void abonner(Observateur o) {
+        if (! observateurs.contains(o)) {
+            observateurs.add(o);
+        }
+    }
+
+    /**
+     * Force la mise à jour de toutes les vues.
+     */
     public void forcerMiseAJourVues() {
         notifierGrilles();
         notifierStats();
-        if (messageInfo != null) notifierMessage(messageInfo);
+        if (messageInfo != null) {
+            notifierMessage(messageInfo);
+        }
     }
 
+    // ==================== NOTIFICATIONS ====================
+
     private void notifierGrilles() {
-        for (Observateur o : observateurs) o.miseAJourGrilles();
+        observateurs.forEach(Observateur::miseAJourGrilles);
     }
 
     private void notifierMessage(String msg) {
         this.messageInfo = msg;
-        for (Observateur o :  observateurs) o.miseAJourMessage(msg);
+        observateurs.forEach(o -> o.miseAJourMessage(msg));
     }
 
     private void notifierStats() {
         int stockBombe = joueurHumain. getStock(TypeArme.BOMBE);
         int stockSonar = joueurHumain. getStock(TypeArme.SONAR);
-        boolean sonarUtilisable = joueurHumain. aSousMarinVivant();
-        for (Observateur o : observateurs) {
-            o.miseAJourStats(numeroTour, tirsJoueurDansEau, tirsOrdiDansEau, malusTornadeJoueur, stockBombe, stockSonar, sonarUtilisable);
-        }
+        boolean sonarUtilisable = joueurHumain.aSousMarinVivant();
+
+        observateurs.forEach(o -> o.miseAJourStats(
+                numeroTour, tirsJoueurDansEau, tirsOrdiDansEau,
+                malusTornadeJoueur, stockBombe, stockSonar, sonarUtilisable
+        ));
     }
 
     private void notifierFin(String msg, boolean gagne) {
-        for (Observateur o : observateurs) o.finDePartie(msg, gagne);
+        observateurs.forEach(o -> o.finDePartie(msg, gagne));
     }
 
+    // ==================== DÉMARRAGE ====================
+
+    /**
+     * Démarre la partie.
+     */
     public void demarrerPartie() {
-        // Si la flotte du joueur humain est vide, on place aléatoirement
-        if (joueurHumain.getNavires().isEmpty()) {
+        // Placement du joueur humain si nécessaire
+        if (joueurHumain. getNavires().isEmpty()) {
             joueurHumain.placerFlotteAleatoire(config);
-            // En mode classique seulement, on place les pièges
             if (! config.isModeIle()) {
-                joueurHumain.placerPiegesAleatoire();
+                joueurHumain. placerPiegesAleatoire();
             }
         }
 
-        // L'ordi se prépare
+        // Placement de l'ordinateur
         ordi.placerFlotteAleatoire(config);
-        // En mode classique seulement, on place les pièges pour l'ordi
-        if (! config.isModeIle()) {
-            ordi.placerPiegesAleatoire();
+        if (!config.isModeIle()) {
+            ordi. placerPiegesAleatoire();
         }
 
         joueurCourant = joueurHumain;
         enCours = true;
         numeroTour = 1;
+
         messageInfo = "La partie commence !" + (config.isModeIle() ? " " + E_ILE + " Mode Île actif !" : "");
         notifierGrilles();
         notifierMessage(messageInfo);
         notifierStats();
     }
 
+    // ==================== TOUR DU JOUEUR ====================
+
+    /**
+     * Joue un coup du joueur humain.
+     *
+     * @param cibleBrute La coordonnée ciblée
+     * @param armeSelectionnee Le type d'arme utilisé
+     */
     public void jouerCoup(Coordonnee cibleBrute, TypeArme armeSelectionnee) {
-        if (!enCours || joueurCourant != joueurHumain) return;
+        if (! enCours || joueurCourant != joueurHumain) return;
 
-        Joueur attaquant = joueurHumain;
-        Joueur defenseur = ordi;
-        int taille = defenseur.getGrille().getTaille();
+        // Appliquer le malus tornade
+        Coordonnee cibleReelle = appliquerMalusTornade(cibleBrute, malusTornadeJoueur > 0, true);
 
-        // Appliquer le malus tornade si actif
-        Coordonnee cibleReelle = cibleBrute;
-        if (malusTornadeJoueur > 0) {
-            int nx = (cibleBrute.getX() + 5) % taille;
-            int ny = (cibleBrute.getY() + 5) % taille;
-            cibleReelle = new Coordonnee(nx, ny);
-            malusTornadeJoueur--;
-            notifierMessage(E_TORNADE + " TORNADE !  Tir dévié vers " + cibleReelle);
+        // Vérifications mode île
+        if (! verifierArmeAutorisee(armeSelectionnee, cibleReelle, ordi.getGrille())) {
+            return;
         }
 
-        // En mode île, vérifications spéciales
-        if (config.isModeIle()) {
-            boolean cibleSurIle = defenseur.getGrille().estDansIle(cibleReelle);
-
-            // On ne peut pas utiliser la bombe si une case touchée est sur l'île
-            if (armeSelectionnee == TypeArme. BOMBE && cibleSurIle) {
-                notifierMessage(E_WARNING + " Impossible d'utiliser la bombe sur l'île !");
-                return;
-            }
-
-            // On ne peut pas utiliser le sonar sur l'île
-            if (armeSelectionnee == TypeArme.SONAR && cibleSurIle) {
-                notifierMessage(E_WARNING + " Impossible d'utiliser le sonar sur l'île !");
-                return;
-            }
-        }
-
-        modele.arme. Arme arme = attaquant.selectionnerArme(armeSelectionnee);
+        // Sélection de l'arme
+        Arme arme = joueurHumain.selectionnerArme(armeSelectionnee);
         if (arme == null) {
             notifierMessage("Plus de munitions !");
             return;
         }
-        if (armeSelectionnee == TypeArme.SONAR && ! attaquant.aSousMarinVivant()) {
+
+        // Vérification sonar
+        if (armeSelectionnee == TypeArme.SONAR && !joueurHumain. aSousMarinVivant()) {
             notifierMessage("Impossible :  Sous-marin HS !");
             return;
         }
 
-        // --- Traitement SONAR ---
-        if (arme instanceof modele.arme.Sonar) {
-            int detecte = ((modele. arme.Sonar) arme).sonder(defenseur.getGrille(), cibleReelle);
-            notifierMessage(E_SONAR + " SONAR : " + detecte + " échos détectés en " + cibleReelle);
-            attaquant.consommerMunition(armeSelectionnee);
-            notifierStats();
-            passerTour();
-            return;
+        // Exécution du tir
+        if (arme instanceof Sonar) {
+            executerSonar((Sonar) arme, cibleReelle, joueurHumain, ordi);
+        } else {
+            executerTir(arme, cibleReelle, joueurHumain, ordi, armeSelectionnee, true);
+        }
+    }
+
+    /**
+     * Applique le malus tornade à une coordonnée.
+     *
+     * @param cible La coordonnée originale
+     * @param actif true si le malus est actif
+     * @param estJoueur true si c'est le joueur humain
+     * @return La coordonnée modifiée
+     */
+    private Coordonnee appliquerMalusTornade(Coordonnee cible, boolean actif, boolean estJoueur) {
+        if (! actif) return cible;
+
+        int taille = estJoueur ? ordi.getGrille().getTaille() : joueurHumain. getGrille().getTaille();
+        int nx = (cible.getX() + DECALAGE_TORNADE) % taille;
+        int ny = (cible.getY() + DECALAGE_TORNADE) % taille;
+
+        if (estJoueur) {
+            malusTornadeJoueur--;
+        } else {
+            malusTornadeOrdi--;
         }
 
-        // --- Tir Normal (Missile, Bombe) ---
-        ResultatTir resultat = defenseur.subirTir(cibleReelle, arme);
+        notifierMessage(E_TORNADE + " TORNADE !  Tir dévié vers (" + nx + "," + ny + ")");
+        return new Coordonnee(nx, ny);
+    }
+
+    /**
+     * Vérifie si l'arme est autorisée sur la cible (restrictions mode île).
+     *
+     * @param arme Le type d'arme
+     * @param cible La coordonnée ciblée
+     * @param grilleDefenseur La grille du défenseur
+     * @return true si l'arme est autorisée
+     */
+    private boolean verifierArmeAutorisee(TypeArme arme, Coordonnee cible, Grille grilleDefenseur) {
+        if (! config.isModeIle()) return true;
+
+        boolean surIle = grilleDefenseur.estDansIle(cible);
+
+        if (arme == TypeArme.BOMBE && surIle) {
+            notifierMessage(E_WARNING + " Impossible d'utiliser la bombe sur l'île !");
+            return false;
+        }
+
+        if (arme == TypeArme.SONAR && surIle) {
+            notifierMessage(E_WARNING + " Impossible d'utiliser le sonar sur l'île !");
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Exécute un tir sonar.
+     */
+    private void executerSonar(Sonar sonar, Coordonnee cible, Joueur attaquant, Joueur defenseur) {
+        int detecte = sonar.sonder(defenseur.getGrille(), cible);
+        notifierMessage(E_SONAR + " SONAR :  " + detecte + " échos détectés en " + cible);
+        attaquant.consommerMunition(TypeArme.SONAR);
+        notifierStats();
+        passerTour();
+    }
+
+    /**
+     * Exécute un tir normal (missile ou bombe).
+     */
+    private void executerTir(Arme arme, Coordonnee cible, Joueur attaquant, Joueur defenseur,
+                             TypeArme typeArme, boolean estJoueur) {
+        ResultatTir resultat = defenseur.subirTir(cible, arme);
 
         if (resultat == ResultatTir. DEJA_TOUCHE) {
             notifierMessage(E_WARNING + " Case déjà touchée !");
             return;
         }
 
-        attaquant.consommerMunition(armeSelectionnee);
-
-        // Traitement des résultats
-        traiterResultatTir(resultat, cibleReelle, attaquant, true);
-
+        attaquant.consommerMunition(typeArme);
+        traiterResultatTir(resultat, cible, attaquant, estJoueur);
         notifierGrilles();
         notifierStats();
 
         if (defenseur.aPerdu()) {
-            enCours = false;
-            notifierFin("VICTOIRE !  Vous avez gagné.", true);
-        } else {
+            terminerPartie(estJoueur);
+        } else if (estJoueur) {
             passerTour();
         }
     }
 
     /**
-     * Traite le résultat d'un tir (pour joueur ou IA)
+     * Traite le résultat d'un tir.
      */
-    private void traiterResultatTir(ResultatTir resultat, Coordonnee cible, Joueur attaquant, boolean estJoueurHumain) {
-        String prefix = estJoueurHumain ? "" : E_ROBOT + " IA :  ";
+    private void traiterResultatTir(ResultatTir resultat, Coordonnee cible, Joueur attaquant, boolean estJoueur) {
+        String prefix = estJoueur ? "" : E_ROBOT + " IA :  ";
 
         switch (resultat) {
             case PIEGE_TROU_NOIR:
                 attaquant.getGrille().recevoirTir(cible);
-                notifierMessage(prefix + E_TROU_NOIR + " TROU NOIR ! Le tir se retourne !");
+                notifierMessage(prefix + E_TROU_NOIR + " TROU NOIR !  Le tir se retourne !");
                 break;
+
             case PIEGE_TORNADE:
-                if (estJoueurHumain) {
-                    malusTornadeJoueur = 3;
+                if (estJoueur) {
+                    malusTornadeJoueur = DUREE_MALUS_TORNADE;
                 } else {
-                    malusTornadeOrdi = 3;
+                    malusTornadeOrdi = DUREE_MALUS_TORNADE;
                 }
                 notifierMessage(prefix + E_TORNADE + " TORNADE ! Malus pour 3 tours.");
                 break;
+
             case ILE_VIDE:
-                notifierMessage(prefix + E_ILE + " Fouille de l'île en " + cible + " :  Rien trouvé.");
+                notifierMessage(prefix + E_ILE + " Fouille de l'île :  Rien trouvé.");
                 break;
+
             case ILE_ARME_BOMBE:
-                attaquant.ajouterArme(TypeArme.BOMBE);
-                notifierMessage(prefix + E_ILE + " " + E_BOMBE + " TROUVÉ ! " + (estJoueurHumain ? "Vous avez" : "L'IA a") + " récupéré une BOMBE !");
+                attaquant.ajouterArme(TypeArme. BOMBE);
+                notifierMessage(prefix + E_ILE + " " + E_BOMBE + " BOMBE trouvée !");
                 break;
+
             case ILE_ARME_SONAR:
                 attaquant.ajouterArme(TypeArme.SONAR);
-                notifierMessage(prefix + E_ILE + " " + E_SONAR + " TROUVÉ ! " + (estJoueurHumain ?  "Vous avez" : "L'IA a") + " récupéré un SONAR !");
+                notifierMessage(prefix + E_ILE + " " + E_SONAR + " SONAR trouvé !");
                 break;
+
             case MANQUE:
-                if (estJoueurHumain) {
+                if (estJoueur) {
                     tirsJoueurDansEau++;
                 } else {
                     tirsOrdiDansEau++;
                 }
-                notifierMessage(prefix + "Tir en " + cible + " : " + resultat);
+                notifierMessage(prefix + "Tir en " + cible + " : À l'eau !");
                 break;
+
+            case TOUCHE:
+                notifierMessage(prefix + "Tir en " + cible + " : Touché !");
+                break;
+
+            case COULE:
+                notifierMessage(prefix + "Tir en " + cible + " : Coulé !");
+                break;
+
             default:
                 notifierMessage(prefix + "Tir en " + cible + " : " + resultat);
-                break;
         }
     }
 
+    // ==================== TOUR DE L'IA ====================
+
+    /**
+     * Passe au tour de l'IA puis revient au joueur.
+     */
     private void passerTour() {
         joueurCourant = ordi;
         jouerTourIA();
         joueurCourant = joueurHumain;
         numeroTour++;
         notifierStats();
+
         if (joueurHumain. aPerdu()) {
-            enCours = false;
-            notifierFin("DÉFAITE...  L'ordi a gagné.", false);
+            terminerPartie(false);
         }
     }
 
+    /**
+     * Joue le tour de l'IA.
+     */
     private void jouerTourIA() {
-        // L'IA choisit quelle arme utiliser
         TypeArme armeChoisie = choisirArmeIA();
+        Coordonnee cible = ordi.choisirCible(joueurHumain.getGrille());
 
-        Coordonnee c = ordi.choisirCible(joueurHumain. getGrille());
-
-        // Appliquer le malus tornade si actif
+        // Appliquer malus tornade
         if (malusTornadeOrdi > 0) {
-            int t = joueurHumain. getGrille().getTaille();
-            c = new Coordonnee((c.getX() + 5) % t, (c. getY() + 5) % t);
-            malusTornadeOrdi--;
-            notifierMessage(E_ROBOT + " " + E_TORNADE + " Tir IA dévié par la tornade !");
+            cible = appliquerMalusTornade(cible, true, false);
         }
 
-        // Vérifications pour le mode île
-        if (config.isModeIle()) {
-            boolean cibleSurIle = joueurHumain. getGrille().estDansIle(c);
-            // Si l'IA veut utiliser bombe/sonar sur l'île, elle repasse au missile
-            if ((armeChoisie == TypeArme. BOMBE || armeChoisie == TypeArme. SONAR) && cibleSurIle) {
+        // Restrictions mode île
+        if (config.isModeIle() && joueurHumain. getGrille().estDansIle(cible)) {
+            if (armeChoisie == TypeArme.BOMBE || armeChoisie == TypeArme. SONAR) {
                 armeChoisie = TypeArme. MISSILE;
             }
         }
 
-        modele.arme. Arme arme = ordi.selectionnerArme(armeChoisie);
-
-        // Si l'arme n'est pas disponible, fallback sur missile
-        if (arme == null) {
-            arme = ordi.selectionnerArme(TypeArme.MISSILE);
+        Arme arme = ordi.selectionnerArme(armeChoisie);
+        if (arme == null || (armeChoisie == TypeArme.SONAR && !ordi. aSousMarinVivant())) {
+            arme = ordi.selectionnerArme(TypeArme. MISSILE);
             armeChoisie = TypeArme. MISSILE;
         }
 
-        // Vérification sonar (besoin d'un sous-marin vivant)
-        if (armeChoisie == TypeArme.SONAR && !ordi.aSousMarinVivant()) {
-            arme = ordi.selectionnerArme(TypeArme. MISSILE);
-            armeChoisie = TypeArme.MISSILE;
-        }
-
-        // Traitement du sonar pour l'IA
-        if (arme instanceof modele.arme. Sonar) {
-            int detecte = ((modele.arme.Sonar) arme).sonder(joueurHumain.getGrille(), c);
-            notifierMessage(E_ROBOT + " " + E_SONAR + " IA utilise le SONAR en " + c + " : " + detecte + " échos !");
+        // Exécution
+        if (arme instanceof Sonar) {
+            int detecte = ((Sonar) arme).sonder(joueurHumain. getGrille(), cible);
+            notifierMessage(E_ROBOT + " " + E_SONAR + " IA utilise le SONAR : " + detecte + " échos !");
             ordi.consommerMunition(TypeArme.SONAR);
-            notifierGrilles();
-            return;
+        } else {
+            if (armeChoisie == TypeArme.BOMBE) {
+                notifierMessage(E_ROBOT + " " + E_BOMBE + " IA utilise la BOMBE !");
+            }
+            ResultatTir res = joueurHumain. subirTir(cible, arme);
+            ordi.retourTir(cible, res);
+            if (armeChoisie != TypeArme. MISSILE) {
+                ordi.consommerMunition(armeChoisie);
+            }
+            traiterResultatTir(res, cible, ordi, false);
         }
-
-        // Tir normal
-        ResultatTir res = joueurHumain. subirTir(c, arme);
-        ordi.retourTir(c, res);
-
-        // Consommer la munition si ce n'est pas un missile
-        if (armeChoisie != TypeArme.MISSILE) {
-            ordi.consommerMunition(armeChoisie);
-        }
-
-        // Log de l'arme utilisée
-        if (armeChoisie == TypeArme.BOMBE) {
-            notifierMessage(E_ROBOT + " " + E_BOMBE + " IA utilise la BOMBE en " + c + " !");
-        }
-
-        // Traiter le résultat
-        traiterResultatTir(res, c, ordi, false);
 
         notifierGrilles();
     }
 
     /**
-     * L'IA choisit intelligemment quelle arme utiliser
+     * Choisit une arme pour l'IA selon des probabilités.
+     *
+     * @return Le type d'arme choisi
      */
     private TypeArme choisirArmeIA() {
-        // Probabilité d'utiliser une arme spéciale si disponible
-        // L'IA utilise ses armes de manière stratégique
-
-        int stockBombe = ordi.getStock(TypeArme. BOMBE);
-        int stockSonar = ordi.getStock(TypeArme.SONAR);
-        boolean sousMarinVivant = ordi. aSousMarinVivant();
-
-        // En mode île, l'IA peut aussi fouiller l'île adverse
-        // Mais elle utilise toujours le missile pour ça
-
-        // 20% de chance d'utiliser la bombe si disponible
-        if (stockBombe > 0 && random.nextInt(100) < 20) {
-            return TypeArme. BOMBE;
+        if (ordi.getStock(TypeArme. BOMBE) > 0 && random.nextInt(100) < PROBA_IA_BOMBE) {
+            return TypeArme.BOMBE;
         }
-
-        // 15% de chance d'utiliser le sonar si disponible et sous-marin vivant
-        if (stockSonar > 0 && sousMarinVivant && random.nextInt(100) < 15) {
-            return TypeArme.SONAR;
+        if (ordi.getStock(TypeArme. SONAR) > 0 && ordi.aSousMarinVivant() && random.nextInt(100) < PROBA_IA_SONAR) {
+            return TypeArme. SONAR;
         }
-
-        // Sinon, missile standard
         return TypeArme.MISSILE;
     }
+
+    /**
+     * Termine la partie.
+     *
+     * @param victoireJoueur true si le joueur a gagné
+     */
+    private void terminerPartie(boolean victoireJoueur) {
+        enCours = false;
+        if (victoireJoueur) {
+            notifierFin("VICTOIRE !  Vous avez gagné.", true);
+        } else {
+            notifierFin("DÉFAITE...  L'ordinateur a gagné.", false);
+        }
+    }
+
+    // ==================== GETTERS ====================
 
     public Joueur getJoueurHumain() { return joueurHumain; }
     public Joueur getOrdi() { return ordi; }

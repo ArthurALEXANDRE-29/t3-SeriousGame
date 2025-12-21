@@ -1,76 +1,108 @@
 package modele.joueur;
 
-import modele.Coordonnee;
-import modele.jeu.EtatCase;
-import modele.jeu.Grille;
+import modele. Coordonnee;
+import modele. jeu.EtatCase;
+import modele.jeu. Grille;
 import modele.jeu.ResultatTir;
 
 import java.util.Stack;
-import java.util.Random;
+import java.util. Random;
 
 /**
- * IA Niveau 2 : Mode "Chasse et Cible".
- * - Tant qu'elle ne touche pas, elle tire au hasard.
- * - Dès qu'elle touche, elle empile les cases voisines (Haut, Bas, Gauche, Droite) pour les essayer.
+ * Stratégie de tir intelligente "Chasse et Cible" (Niveau 2 de difficulté).
+ *
+ * <p>Fonctionnement :
+ * <ul>
+ *   <li><b>Mode Chasse</b> : tire au hasard tant qu'aucun navire n'est touché</li>
+ *   <li><b>Mode Cible</b> : dès qu'un navire est touché, explore les cases voisines
+ *       (haut, bas, gauche, droite) pour le couler</li>
+ * </ul>
+ * </p>
+ *
+ * <p>Utilise une pile pour mémoriser les cibles prioritaires à explorer.</p>
+ *
+ * @version 1.0
  */
 public class StrategieIntelligente implements StrategieTir {
 
-    private Random rand = new Random();
+    /** Générateur de nombres aléatoires */
+    private final Random rand = new Random();
 
-    // Pile des cibles prioritaires (cases autour d'un navire touché)
-    private Stack<Coordonnee> ciblesPrioritaires = new Stack<>();
+    /** Pile des cibles prioritaires (cases autour d'un navire touché) */
+    private final Stack<Coordonnee> ciblesPrioritaires = new Stack<>();
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Priorité aux cibles mémorisées, sinon tir aléatoire.</p>
+     */
     @Override
     public Coordonnee choisirCible(Grille grilleAdverse) {
-        // 1. Si on a des cibles en mémoire (suite à une touche), on les essaie
+        // Mode Cible : essayer les cases prioritaires
         while (!ciblesPrioritaires.isEmpty()) {
             Coordonnee c = ciblesPrioritaires.pop();
-            // On vérifie que la cible est valide et pas déjà tirée
             if (estTirable(grilleAdverse, c)) {
                 return c;
             }
         }
 
-        // 2. Sinon, tir aléatoire (Mode Chasse)
+        // Mode Chasse : tir aléatoire
         int taille = grilleAdverse.getTaille();
-        int x, y;
         Coordonnee c;
         do {
-            x = rand.nextInt(taille);
-            y = rand.nextInt(taille);
+            int x = rand.nextInt(taille);
+            int y = rand.nextInt(taille);
             c = new Coordonnee(x, y);
-        } while (!estTirable(grilleAdverse, c));
+        } while (! estTirable(grilleAdverse, c));
 
         return c;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>Si un navire est touché, ajoute les cases voisines à la pile des priorités.</p>
+     */
     @Override
     public void retourTir(Coordonnee c, ResultatTir resultat) {
-        // Si on a touché un navire, on ajoute les voisins à la liste des priorités
-        if (resultat == ResultatTir.TOUCHE) {
+        if (resultat == ResultatTir. TOUCHE) {
             ajouterVoisins(c);
         }
-        // Si on a coulé, on pourrait vider la pile si on est sûr d'avoir fini ce bateau,
-        // mais pour l'instant on continue d'explorer la pile au cas où deux bateaux se touchent.
+        // Note : on pourrait vider la pile si COULE, mais on continue
+        // au cas où deux bateaux seraient adjacents
     }
 
+    /**
+     * Ajoute les 4 cases voisines (haut, bas, gauche, droite) à la pile.
+     *
+     * @param c La coordonnée centrale
+     */
     private void ajouterVoisins(Coordonnee c) {
         int x = c.getX();
         int y = c.getY();
 
-        // On ajoute les 4 directions (l'ordre importe peu, ici : Haut, Bas, Gauche, Droite)
-        ciblesPrioritaires.push(new Coordonnee(x, y - 1));
-        ciblesPrioritaires.push(new Coordonnee(x, y + 1));
-        ciblesPrioritaires.push(new Coordonnee(x - 1, y));
-        ciblesPrioritaires.push(new Coordonnee(x + 1, y));
+        ciblesPrioritaires.push(new Coordonnee(x, y - 1)); // Haut
+        ciblesPrioritaires.push(new Coordonnee(x, y + 1)); // Bas
+        ciblesPrioritaires.push(new Coordonnee(x - 1, y)); // Gauche
+        ciblesPrioritaires. push(new Coordonnee(x + 1, y)); // Droite
     }
 
+    /**
+     * Vérifie si une case peut être ciblée.
+     * Une case est tirable si elle est dans la grille et n'a pas encore été touchée.
+     *
+     * @param g La grille
+     * @param c Les coordonnées à vérifier
+     * @return true si la case peut être ciblée
+     */
     private boolean estTirable(Grille g, Coordonnee c) {
-        if (!g.estDansGrille(c)) return false;
+        if (! g.estDansGrille(c)) {
+            return false;
+        }
 
         EtatCase etat = g.getCase(c).getEtat();
-        return etat != EtatCase.TIR_MANQUE &&
-                etat != EtatCase.NAV_TOUCHE &&
-                etat != EtatCase.NAV_COULE;
+        return etat != EtatCase.TIR_MANQUE
+                && etat != EtatCase. NAV_TOUCHE
+                && etat != EtatCase.NAV_COULE;
     }
 }

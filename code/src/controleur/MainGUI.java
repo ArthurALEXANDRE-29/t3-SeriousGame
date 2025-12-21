@@ -1,13 +1,20 @@
 package controleur;
 
-import modele.jeu. ConfigurationJeu;
+import modele.jeu.ConfigurationJeu;
 import modele.jeu.Partie;
 import modele.navire.TypeNavire;
 import vue.EcranConfiguration;
-import vue. FenetrePrincipale;
-import vue.EcranFinPartie;
+import vue. EcranFinPartie;
+import vue.FenetrePrincipale;
+
 import javax.swing.*;
 
+/**
+ * Point d'entrée de l'application graphique.
+ * Gère la navigation entre les écrans et le cycle de vie de la partie.
+ *
+ * @version 1.0
+ */
 public class MainGUI {
 
     private static FenetrePrincipale fenetre;
@@ -15,12 +22,18 @@ public class MainGUI {
     private static ControleurJeu controleurJeu;
     private static ControleurPlacement controleurPlacement;
 
+    /**
+     * Point d'entrée principal.
+     *
+     * @param args Arguments de la ligne de commande (non utilisés)
+     */
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(() -> {
+        SwingUtilities. invokeLater(() -> {
             fenetre = new FenetrePrincipale();
 
-            if (fenetre.getEcranConfiguration() != null) {
-                fenetre.getEcranConfiguration().getBtnValider().addActionListener(e -> allerVersPlacement());
+            EcranConfiguration ecranConfig = fenetre.getEcranConfiguration();
+            if (ecranConfig != null) {
+                ecranConfig.getBtnValider().addActionListener(e -> allerVersPlacement());
             } else {
                 lancerPartie();
             }
@@ -29,64 +42,81 @@ public class MainGUI {
         });
     }
 
+    /**
+     * Passe à l'écran de placement.
+     */
     private static void allerVersPlacement() {
-        EcranConfiguration ecranConfig = fenetre.getEcranConfiguration();
-        int taille = 10;
-        boolean modeIle = false;
-
-        ConfigurationJeu config;
-
-        if (ecranConfig != null) {
-            taille = ecranConfig.getTailleGrille();
-            modeIle = ecranConfig.isModeIle();
-
-            config = new ConfigurationJeu(taille, modeIle);
-            config.setNbNavire(TypeNavire. PORTE_AVION, ecranConfig.getNbPorteAvion());
-            config.setNbNavire(TypeNavire.CROISEUR, ecranConfig.getNbCroiseur());
-            config.setNbNavire(TypeNavire.CONTRE_TORPILLEUR, ecranConfig.getNbContreTorpilleur());
-            config.setNbNavire(TypeNavire.SOUS_MARIN, ecranConfig.getNbSousMarin());
-            config.setNbNavire(TypeNavire.TORPILLEUR, ecranConfig.getNbTorpilleur());
-        } else {
-            config = new ConfigurationJeu(10, false);
-        }
+        ConfigurationJeu config = creerConfiguration();
 
         partie = new Partie(config);
         partie.getJoueurHumain().getGrille().reinitialiser();
         partie.getJoueurHumain().viderNavires();
 
+        // Activer le mode île si nécessaire
+        if (config.isModeIle()) {
+            partie. getJoueurHumain().getGrille().activerModeIle();
+        }
+
         fenetre.initialiserEcranPlacement(partie.getJoueurHumain().getGrille(), config);
 
         controleurPlacement = new ControleurPlacement(
                 partie.getJoueurHumain(),
-                fenetre.getEcranPlacement(),
+                fenetre. getEcranPlacement(),
                 fenetre,
                 config
         );
 
-        controleurPlacement.setOnPlacementValide(() -> lancerPartie());
+        controleurPlacement.setOnPlacementValide(MainGUI::lancerPartie);
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_PLACEMENT);
     }
 
+    /**
+     * Crée la configuration à partir de l'écran de configuration.
+     *
+     * @return La configuration créée
+     */
+    private static ConfigurationJeu creerConfiguration() {
+        EcranConfiguration ecranConfig = fenetre. getEcranConfiguration();
+
+        if (ecranConfig == null) {
+            return new ConfigurationJeu(10, false);
+        }
+
+        int taille = ecranConfig.getTailleGrille();
+        boolean modeIle = ecranConfig.isModeIle();
+
+        ConfigurationJeu config = new ConfigurationJeu(taille, modeIle);
+        config.setNbNavire(TypeNavire. PORTE_AVION, ecranConfig.getNbPorteAvion());
+        config.setNbNavire(TypeNavire.CROISEUR, ecranConfig.getNbCroiseur());
+        config.setNbNavire(TypeNavire.CONTRE_TORPILLEUR, ecranConfig. getNbContreTorpilleur());
+        config.setNbNavire(TypeNavire. SOUS_MARIN, ecranConfig.getNbSousMarin());
+        config.setNbNavire(TypeNavire.TORPILLEUR, ecranConfig.getNbTorpilleur());
+
+        return config;
+    }
+
+    /**
+     * Lance la partie.
+     */
     private static void lancerPartie() {
         if (partie == null) {
             partie = new Partie(new ConfigurationJeu(10, false));
         }
 
-        // 1. Démarre la logique (placement IA, etc.)
+        // Démarrer la logique de jeu
         partie. demarrerPartie();
 
-        // 2. Initialise l'interface avec le mode île
+        // Initialiser l'interface de jeu
         fenetre.initialiserEcranJeu(
                 partie.getJoueurHumain().getGrille(),
                 partie. getOrdi().getGrille(),
                 partie.getConfig().isModeIle()
         );
 
-        // 3. Connecte le contrôleur et l'observateur
+        // Connecter le contrôleur et l'observateur
         if (fenetre.getEcranJeu() != null) {
             partie.abonner(fenetre.getEcranJeu());
             controleurJeu = new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
-
             partie.forcerMiseAJourVues();
         }
 
@@ -94,19 +124,40 @@ public class MainGUI {
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_JEU);
     }
 
+    /**
+     * Configure les boutons de l'écran de fin de partie.
+     */
     private static void configurerBoutonsFinPartie() {
         EcranFinPartie ecranFin = fenetre. getEcranFinPartie();
-        if (ecranFin != null) {
-            for (var l : ecranFin.getBtnRejouer().getActionListeners()) ecranFin.getBtnRejouer().removeActionListener(l);
-            for (var l : ecranFin.getBtnQuitter().getActionListeners()) ecranFin.getBtnQuitter().removeActionListener(l);
+        if (ecranFin == null) return;
 
-            ecranFin.getBtnRejouer().addActionListener(e -> rejouerPartie());
-            ecranFin. getBtnQuitter().addActionListener(e -> System.exit(0));
+        // Supprimer les anciens listeners
+        supprimerListeners(ecranFin. getBtnRejouer());
+        supprimerListeners(ecranFin. getBtnQuitter());
+
+        // Ajouter les nouveaux listeners
+        ecranFin.getBtnRejouer().addActionListener(e -> rejouerPartie());
+        ecranFin.getBtnQuitter().addActionListener(e -> System.exit(0));
+    }
+
+    /**
+     * Supprime tous les ActionListeners d'un bouton.
+     *
+     * @param bouton Le bouton à nettoyer
+     */
+    private static void supprimerListeners(JButton bouton) {
+        for (var listener : bouton. getActionListeners()) {
+            bouton.removeActionListener(listener);
         }
     }
 
+    /**
+     * Recommence une nouvelle partie.
+     */
     private static void rejouerPartie() {
         partie = null;
-        fenetre.afficherEcran(FenetrePrincipale.ECRAN_CONFIGURATION);
+        controleurJeu = null;
+        controleurPlacement = null;
+        fenetre. afficherEcran(FenetrePrincipale. ECRAN_CONFIGURATION);
     }
 }

@@ -1,22 +1,48 @@
-package modele.arme;
+package modele. arme;
 
 import java.util.ArrayList;
-import java.util.List;
-import modele.Coordonnee;
+import java. util.List;
+import modele. Coordonnee;
 import modele.jeu.Grille;
 import modele.jeu.Case;
 import modele.jeu.ResultatTir;
-import modele.navire.Navire;
 
+/**
+ * Sonar : arme de détection selon la règle C2.
+ *
+ * <p>Permet de détecter le nombre de cases occupées par des navires dans une zone 3x3 :
+ * <pre>
+ *   + + +
+ *   + o +
+ *   + + +
+ * </pre>
+ * </p>
+ *
+ * <p>Caractéristiques :
+ * <ul>
+ *   <li>N'inflige aucun dégât</li>
+ *   <li>N'indique pas la position exacte des navires</li>
+ *   <li>Ne peut pas être utilisé si le sous-marin est détruit</li>
+ *   <li>Chaque joueur possède un sonar à usage unique par défaut</li>
+ * </ul>
+ * </p>
+ *
+ * @version 1.0
+ */
 public class Sonar implements Arme {
 
+    /**
+     * {@inheritDoc}
+     *
+     * @return Les 9 cases du carré 3x3 centré sur la cible
+     */
     @Override
     public List<Coordonnee> getZoneImpact(Coordonnee cible, int tailleGrille) {
         List<Coordonnee> zone = new ArrayList<>();
         int cx = cible.getX();
-        int cy = cible.getY();
+        int cy = cible. getY();
 
-        // Carré de 3x3 centré sur la cible
+        // Carré 3x3 centré sur la cible
         for (int x = cx - 1; x <= cx + 1; x++) {
             for (int y = cy - 1; y <= cy + 1; y++) {
                 if (x >= 0 && x < tailleGrille && y >= 0 && y < tailleGrille) {
@@ -28,33 +54,35 @@ public class Sonar implements Arme {
     }
 
     /**
-     * Le sonar ne tire pas (pas de dégâts).
-     * Il retourne MANQUE car il ne modifie pas la grille.
-     * Le résultat (le nombre trouvé) doit être récupéré via la méthode sonder().
+     * {@inheritDoc}
+     *
+     * <p>Le sonar ne modifie pas la grille.  Retourne toujours MANQUE.
+     * Le nombre de détections doit être récupéré via {@link #sonder(Grille, Coordonnee)}.</p>
      */
+    @Override
     public ResultatTir utiliser(Grille g, Coordonnee cible) {
         int detecte = sonder(g, cible);
-        // Pour le mode console (Niveau 1), on affiche le résultat ici
-        System.out.println(">>> SONAR ACTIVÉ : " + detecte + " case(s) de navire détectée(s) dans la zone !");
-
+        System.out.println(">>> SONAR ACTIVÉ :  " + detecte + " case(s) de navire détectée(s) dans la zone !");
         return ResultatTir.MANQUE;
     }
 
     /**
-     * Méthode spécifique au Sonar pour récupérer le nombre de cases occupées.
-     * Sera appelée par l'interface graphique plus tard.
+     * Sonde la zone autour de la cible pour détecter les navires.
+     *
+     * <p>Compte toutes les cases contenant un élément (navire ou piège),
+     * conformément à la règle C2 qui stipule que le sonar détecte aussi les trous noirs.</p>
+     *
+     * @param g La grille à sonder
+     * @param cible Le centre de la zone de sondage
+     * @return Le nombre de cases occupées dans la zone 3x3
      */
     public int sonder(Grille g, Coordonnee cible) {
-        List<Coordonnee> zone = getZoneImpact(cible, g.getTaille());
+        List<Coordonnee> zone = getZoneImpact(cible, g. getTaille());
         int compteur = 0;
 
-        for (Coordonnee c : zone) {
+        for (Coordonnee c :  zone) {
             Case laCase = g.getCase(c);
-            // Selon la règle C2 et C3 : le sonar détecte les Navires et les Trous Noirs
-            // Ici on vérifie s'il y a un contenu (Navire ou Piège)
             if (laCase.getContenu() != null) {
-                // Attention : Le sonar détecte-t-il les bateaux déjà coulés ?
-                // Souvent oui, le métal est toujours là. Ici on compte tout contenu non null.
                 compteur++;
             }
         }

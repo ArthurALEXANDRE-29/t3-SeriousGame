@@ -1,17 +1,28 @@
 package modele.jeu;
 
 /**
- * Représente l'état visuel ou logique d'une case.
- * Utile pour la Vue (savoir quelle couleur/icône dessiner).
+ * Énumération représentant les différents états possibles d'une case de la grille.
+ * Utilisée par la vue pour déterminer la couleur et l'icône à afficher.
+ *
+ * @version 1.0
  */
 public enum EtatCase {
-    INCONNUE,           // Pour le placement :  case vide
-    EAU,                // Case déjà tirée dans l'eau
-    NAV_INTACT,         // Pour le placement : case avec bateau
-    NAV_TOUCHE,         // Tir réussi
-    NAV_COULE,          // Tir réussi et bateau entièrement détruit
-    TIR_MANQUE,         // Tir dans l'eau
-    ILE,                // Case appartenant à l'île (Mode C5) - non fouillée
-    ILE_FOUILLE_VIDE,   // Case de l'île fouillée mais vide
-    ILE_FOUILLE_ARME    // Case de l'île fouillée avec arme trouvée
+    /** Case vide, état initial */
+    INCONNUE,
+    /** Case d'eau non touchée */
+    EAU,
+    /** Case contenant un navire intact (non touché) */
+    NAV_INTACT,
+    /** Case contenant un navire touché mais pas coulé */
+    NAV_TOUCHE,
+    /** Case contenant un navire coulé */
+    NAV_COULE,
+    /** Case où un tir a manqué (eau) */
+    TIR_MANQUE,
+    /** Case appartenant à l'île (Mode C5) - non fouillée */
+    ILE,
+    /** Case de l'île fouillée mais vide */
+    ILE_FOUILLE_VIDE,
+    /** Case de l'île fouillée contenant une arme */
+    ILE_FOUILLE_ARME
 }

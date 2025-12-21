@@ -6,92 +6,114 @@ import modele.jeu.Partie;
 import vue.EcranJeu;
 import vue.FenetrePrincipale;
 
+/**
+ * Contrôleur pour l'écran de jeu principal.
+ * Gère les interactions entre la vue de jeu et la partie.
+ *
+ * @version 1.0
+ */
 public class ControleurJeu {
-    private Partie partie;
-    private EcranJeu vue;
-    private FenetrePrincipale fenetre;
 
-    // Arme sélectionnée par défaut
-    private TypeArme armeSelectionnee = TypeArme.MISSILE;
+    private final Partie partie;
+    private final EcranJeu vue;
+    private final FenetrePrincipale fenetre;
+    private TypeArme armeSelectionnee;
 
+    /**
+     * Constructeur du contrôleur de jeu.
+     *
+     * @param partie La partie en cours
+     * @param vue L'écran de jeu
+     * @param fenetre La fenêtre principale
+     */
     public ControleurJeu(Partie partie, EcranJeu vue, FenetrePrincipale fenetre) {
-        this.partie = partie;
+        this. partie = partie;
         this.vue = vue;
         this.fenetre = fenetre;
+        this.armeSelectionnee = TypeArme.MISSILE;
 
-        initListeners();
+        initialiserListeners();
     }
 
-    private void initListeners() {
-        // --- GESTION DES BOUTONS D'ARMES ---
-        // Ajout de l'appel à selectionnerArmeUI pour le visuel
+    /**
+     * Initialise les écouteurs d'événements.
+     */
+    private void initialiserListeners() {
+        configurerBoutonArme(vue.getBtnMissile(), TypeArme.MISSILE, "Arme :  🚀 Missile Standard");
+        configurerBoutonArme(vue.getBtnBombe(), TypeArme.BOMBE, "Arme : 💣 Bombe (Zone)");
+        configurerBoutonArme(vue.getBtnSonar(), TypeArme.SONAR, "Arme : 📡 Sonar (Détection)");
 
-        if (vue.getBtnMissile() != null) {
-            vue.getBtnMissile().addActionListener(e -> {
-                armeSelectionnee = TypeArme.MISSILE;
-                vue.selectionnerArmeUI(TypeArme.MISSILE);
-                vue.setMessage("Arme : 🚀 Missile Standard");
-            });
-        }
-
-        if (vue.getBtnBombe() != null) {
-            vue.getBtnBombe().addActionListener(e -> {
-                armeSelectionnee = TypeArme.BOMBE;
-                vue.selectionnerArmeUI(TypeArme.BOMBE);
-                vue.setMessage("Arme : 💣 Bombe (Zone)");
-            });
-        }
-
-        if (vue.getBtnSonar() != null) {
-            vue.getBtnSonar().addActionListener(e -> {
-                armeSelectionnee = TypeArme.SONAR;
-                vue.selectionnerArmeUI(TypeArme.SONAR);
-                vue.setMessage("Arme : 📡 Sonar (Détection)");
-            });
-        }
-
-        // Clic sur la grille
+        // Clic sur la grille adverse
         if (vue.getVueGrilleAdversaire() != null) {
-            vue.getVueGrilleAdversaire().setEcouteurClic((x, y) -> {
-                jouerCoup(x, y);
+            vue.getVueGrilleAdversaire().setEcouteurClic(this::jouerCoup);
+        }
+    }
+
+    /**
+     * Configure un bouton d'arme.
+     *
+     * @param bouton Le bouton à configurer
+     * @param type Le type d'arme associé
+     * @param message Le message à afficher
+     */
+    private void configurerBoutonArme(javax.swing.JButton bouton, TypeArme type, String message) {
+        if (bouton != null) {
+            bouton.addActionListener(e -> {
+                armeSelectionnee = type;
+                vue. selectionnerArmeUI(type);
+                vue.setMessage(message);
             });
         }
     }
 
+    /**
+     * Joue un coup aux coordonnées spécifiées.
+     *
+     * @param x Coordonnée X
+     * @param y Coordonnée Y
+     */
     private void jouerCoup(int x, int y) {
-        if (!partie.estEnCours()) {
+        if (! partie.estEnCours()) {
             afficherFinPartie();
             return;
         }
 
-        // Si on tente d'utiliser le Sonar alors qu'il est désactivé (clic triche ou bug)
-        // La partie.jouerCoup gère déjà ça, mais on peut être proactif
-        if (armeSelectionnee == TypeArme.SONAR && !partie.getJoueurHumain().aSousMarinVivant()) {
-            // Repli automatique sur missile si sonar devient impossible
-            armeSelectionnee = TypeArme.MISSILE;
+        // Vérifier si le sonar est utilisable
+        if (armeSelectionnee == TypeArme. SONAR && !partie.getJoueurHumain().aSousMarinVivant()) {
+            armeSelectionnee = TypeArme. MISSILE;
             vue.selectionnerArmeUI(TypeArme.MISSILE);
             vue.setMessage("Sonar HS -> Retour au Missile");
         }
 
         partie.jouerCoup(new Coordonnee(x, y), armeSelectionnee);
 
-        if (!partie.estEnCours()) {
+        if (! partie.estEnCours()) {
             afficherFinPartie();
         }
     }
 
+    /**
+     * Affiche l'écran de fin de partie.
+     */
     private void afficherFinPartie() {
         if (fenetre == null) return;
+
         String stats = genererStatistiques();
         boolean victoire = partie.getOrdi().aPerdu();
         fenetre.afficherFinPartie(victoire, stats);
     }
 
+    /**
+     * Génère les statistiques de la partie.
+     *
+     * @return Les statistiques formatées
+     */
     private String genererStatistiques() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("Nombre de tours : ").append(partie.getNumeroTour()).append("\n");
-        sb.append("Tirs du joueur dans l'eau : ").append(partie.getTirsJoueurDansEau()).append("\n");
-        sb.append("Tirs de l'IA dans l'eau : ").append(partie.getTirsOrdiDansEau());
-        return sb.toString();
+        return String.format(
+                "Nombre de tours :  %d%nTirs du joueur dans l'eau : %d%nTirs de l'IA dans l'eau : %d",
+                partie.getNumeroTour(),
+                partie. getTirsJoueurDansEau(),
+                partie. getTirsOrdiDansEau()
+        );
     }
 }
