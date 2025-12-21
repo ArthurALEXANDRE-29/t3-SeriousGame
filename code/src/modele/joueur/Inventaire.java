@@ -1,38 +1,47 @@
 package modele.joueur;
 
+import modele.arme. TypeArme;
 import java.util.HashMap;
-import java.util.Map;
-import modele.arme.TypeArme;
+import java. util.Map;
 
 public class Inventaire {
-    // On associe un Type d'arme à une quantité
-    private Map<TypeArme, Integer> munitions;
+    private Map<TypeArme, Integer> stocks;
 
     public Inventaire() {
-        this.munitions = new HashMap<>();
-        // Par défaut (Règles C1 et C2), on a 1 bombe et 1 sonar.
-        // Le missile standard est infini (on ne le stocke pas ou on met -1).
-        munitions.put(TypeArme.BOMBE, 1);
-        munitions.put(TypeArme.SONAR, 1);
+        stocks = new HashMap<>();
+        // Valeurs par défaut
+        stocks. put(TypeArme.MISSILE, Integer.MAX_VALUE); // Missiles illimités
+        stocks.put(TypeArme.BOMBE, 1);
+        stocks.put(TypeArme. SONAR, 1);
     }
 
-    public boolean aMunition(TypeArme arme) {
-        if (arme == TypeArme.MISSILE) return true; // Infini
-        return munitions.getOrDefault(arme, 0) > 0;
+    public boolean aMunition(TypeArme type) {
+        return stocks.getOrDefault(type, 0) > 0;
     }
 
-    public void consommerMunition(TypeArme arme) {
-        if (arme == TypeArme.MISSILE) return; // Infini
-
-        if (aMunition(arme)) {
-            int stock = munitions.get(arme);
-            munitions.put(arme, stock - 1);
+    public void consommerMunition(TypeArme type) {
+        if (type == TypeArme. MISSILE) return; // Missiles illimités
+        int stock = stocks.getOrDefault(type, 0);
+        if (stock > 0) {
+            stocks.put(type, stock - 1);
         }
     }
 
-    // Pour l'affichage dans la vue plus tard
-    public int getStock(TypeArme arme) {
-        if (arme == TypeArme.MISSILE) return 999;
-        return munitions.getOrDefault(arme, 0);
+    public int getStock(TypeArme type) {
+        if (type == TypeArme.MISSILE) return Integer.MAX_VALUE;
+        return stocks.getOrDefault(type, 0);
+    }
+
+    public void setStock(TypeArme type, int quantite) {
+        stocks.put(type, quantite);
+    }
+
+    /**
+     * Ajoute une munition à l'inventaire (quand on trouve une arme sur l'île)
+     */
+    public void ajouterMunition(TypeArme type) {
+        if (type == TypeArme.MISSILE) return;
+        int stock = stocks.getOrDefault(type, 0);
+        stocks.put(type, stock + 1);
     }
 }

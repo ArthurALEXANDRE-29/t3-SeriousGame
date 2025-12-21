@@ -22,7 +22,6 @@ public class FenetrePrincipale extends JFrame {
 
     public FenetrePrincipale() {
         this.setTitle("Bataille Navale - Projet A31");
-        // CORRECTION : Fenêtre plus large pour accommoder l'historique sans écraser les grilles
         this.setSize(1150, 750);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setLocationRelativeTo(null);
@@ -34,7 +33,7 @@ public class FenetrePrincipale extends JFrame {
         conteneurPrincipal.add(ecranConfiguration, ECRAN_CONFIGURATION);
 
         ecranFinPartie = new EcranFinPartie();
-        conteneurPrincipal.add(ecranFinPartie, ECRAN_FIN);
+        conteneurPrincipal. add(ecranFinPartie, ECRAN_FIN);
 
         this.setContentPane(conteneurPrincipal);
         afficherEcran(ECRAN_CONFIGURATION);
@@ -53,11 +52,16 @@ public class FenetrePrincipale extends JFrame {
         }
     }
 
-    public void initialiserEcranJeu(Grille gJoueur, Grille gAdversaire) {
-        this.ecranJeu = new EcranJeu(gJoueur, gAdversaire);
-        conteneurPrincipal.add(ecranJeu.getMainPanel(), ECRAN_JEU);
+    public void initialiserEcranJeu(Grille gJoueur, Grille gAdversaire, boolean modeIle) {
+        this.ecranJeu = new EcranJeu(gJoueur, gAdversaire, modeIle);
+        conteneurPrincipal.add(ecranJeu. getMainPanel(), ECRAN_JEU);
         this.revalidate();
         this.repaint();
+    }
+
+    // Méthode de compatibilité
+    public void initialiserEcranJeu(Grille gJoueur, Grille gAdversaire) {
+        initialiserEcranJeu(gJoueur, gAdversaire, false);
     }
 
     public void afficherEcran(String nomEcran) {

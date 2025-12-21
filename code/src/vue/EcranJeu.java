@@ -1,6 +1,6 @@
 package vue;
 
-import modele.Observateur;
+import modele. Observateur;
 import modele.arme.TypeArme;
 import modele.jeu.Grille;
 import javax.swing.*;
@@ -15,6 +15,7 @@ public class EcranJeu implements Observateur {
     private PanneauGrille vueGrilleJoueur, vueGrilleAdversaire;
 
     private JPanel conteneurGrilleJoueur, conteneurGrilleAdversaire, conteneurGrilles;
+    private boolean modeIle = false;
 
     // CODES UNICODE (Compatible Windows/Mac/Linux)
     private static final String EMOJI_FUSEE = "\uD83D\uDE80";
@@ -27,9 +28,17 @@ public class EcranJeu implements Observateur {
         else initialiserDepuisForm(gJoueur, gAdversaire);
     }
 
+    public EcranJeu(Grille gJoueur, Grille gAdversaire, boolean modeIle) {
+        this.modeIle = modeIle;
+        if (mainPanel == null) creerInterfaceProgrammatiquement(gJoueur, gAdversaire);
+        else initialiserDepuisForm(gJoueur, gAdversaire);
+    }
+
     private void initialiserDepuisForm(Grille gJoueur, Grille gAdversaire) {
         vueGrilleJoueur = new PanneauGrille(gJoueur, false);
         vueGrilleAdversaire = new PanneauGrille(gAdversaire, true);
+        vueGrilleJoueur.setModeIle(modeIle);
+        vueGrilleAdversaire.setModeIle(modeIle);
 
         if (conteneurGrilleJoueur != null) {
             conteneurGrilleJoueur.setLayout(new BorderLayout());
@@ -39,13 +48,13 @@ public class EcranJeu implements Observateur {
             conteneurGrilleAdversaire.setLayout(new BorderLayout());
             conteneurGrilleAdversaire.add(vueGrilleAdversaire, BorderLayout.CENTER);
         }
-        mainPanel.add(creerComposantHistorique(), BorderLayout.EAST);
+        mainPanel. add(creerComposantHistorique(), BorderLayout. EAST);
         ajouterPanelBoutons();
     }
 
     private void creerInterfaceProgrammatiquement(Grille gJoueur, Grille gAdversaire) {
         mainPanel = new JPanel(new BorderLayout(10, 10));
-        mainPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        mainPanel. setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         lblMessage = new JLabel("La partie commence !", SwingConstants.CENTER);
         lblMessage.setFont(new Font("Arial", Font.BOLD, 16));
@@ -55,18 +64,20 @@ public class EcranJeu implements Observateur {
         JPanel centreGrilles = new JPanel(new GridLayout(1, 2, 20, 0));
 
         vueGrilleJoueur = new PanneauGrille(gJoueur, false);
+        vueGrilleJoueur.setModeIle(modeIle);
         JPanel pJoueur = new JPanel(new BorderLayout());
         pJoueur.add(new JLabel("MA FLOTTE", SwingConstants.CENTER), BorderLayout.NORTH);
         pJoueur.add(vueGrilleJoueur, BorderLayout.CENTER);
 
         vueGrilleAdversaire = new PanneauGrille(gAdversaire, true);
+        vueGrilleAdversaire.setModeIle(modeIle);
         JPanel pAdv = new JPanel(new BorderLayout());
-        pAdv.add(new JLabel("RADAR ADVERSE", SwingConstants.CENTER), BorderLayout.NORTH);
+        pAdv. add(new JLabel("RADAR ADVERSE", SwingConstants. CENTER), BorderLayout.NORTH);
         pAdv.add(vueGrilleAdversaire, BorderLayout.CENTER);
 
         centreGrilles.add(pJoueur);
         centreGrilles.add(pAdv);
-        mainPanel.add(centreGrilles, BorderLayout.CENTER);
+        mainPanel.add(centreGrilles, BorderLayout. CENTER);
 
         mainPanel.add(creerComposantHistorique(), BorderLayout.EAST);
         ajouterPanelBoutons();
@@ -75,14 +86,13 @@ public class EcranJeu implements Observateur {
     private JScrollPane creerComposantHistorique() {
         zoneHistorique = new JTextArea(20, 20);
         zoneHistorique.setEditable(false);
-        zoneHistorique.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
+        zoneHistorique.setFont(new Font("Segoe UI Emoji", Font. PLAIN, 12));
         zoneHistorique.setLineWrap(true);
         zoneHistorique.setWrapStyleWord(true);
         zoneHistorique.setText("--- Historique ---\n");
 
         JScrollPane scroll = new JScrollPane(zoneHistorique);
-        scroll.setBorder(BorderFactory.createTitledBorder("Historique"));
-        // TAILLE FIXE pour éviter le chevauchement
+        scroll.setBorder(BorderFactory. createTitledBorder("Historique"));
         scroll.setPreferredSize(new Dimension(280, 0));
         return scroll;
     }
@@ -90,27 +100,34 @@ public class EcranJeu implements Observateur {
     private void ajouterPanelBoutons() {
         JPanel panelBoutons = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 10));
 
-        btnMissile = new JButton(EMOJI_FUSEE + " Missile");
-        btnBombe = new JButton(EMOJI_BOMBE + " Bombe");
-        btnSonar = new JButton(EMOJI_SONAR + " Sonar");
-
         Font emojiFont = getEmojiFont();
-        btnMissile.setFont(emojiFont);
-        btnBombe.setFont(emojiFont);
-        btnSonar.setFont(emojiFont);
-
         Dimension dimBtn = new Dimension(170, 50);
-        btnMissile.setPreferredSize(dimBtn);
-        btnBombe.setPreferredSize(dimBtn);
-        btnSonar.setPreferredSize(dimBtn);
 
-        panelBoutons.add(btnMissile);
+        btnMissile = new JButton(EMOJI_FUSEE + " Missile");
+        btnMissile.setFont(emojiFont);
+        btnMissile.setPreferredSize(dimBtn);
+        panelBoutons. add(btnMissile);
+
+        // TOUJOURS créer les boutons Bombe et Sonar (même en mode île)
+        // Ils seront désactivés si pas de munitions
+        btnBombe = new JButton(EMOJI_BOMBE + " Bombe (0)");
+        btnBombe.setFont(emojiFont);
+        btnBombe.setPreferredSize(dimBtn);
+        btnBombe.setEnabled(false); // Désactivé par défaut en mode île (0 munitions)
         panelBoutons.add(btnBombe);
+
+        btnSonar = new JButton(EMOJI_SONAR + " Sonar (0)");
+        btnSonar.setFont(emojiFont);
+        btnSonar.setPreferredSize(dimBtn);
+        btnSonar.setEnabled(false); // Désactivé par défaut en mode île (0 munitions)
         panelBoutons.add(btnSonar);
 
         if (mainPanel != null) {
-            if (mainPanel.getLayout() instanceof BorderLayout) mainPanel.add(panelBoutons, BorderLayout.SOUTH);
-            else mainPanel.add(panelBoutons);
+            if (mainPanel.getLayout() instanceof BorderLayout) {
+                mainPanel.add(panelBoutons, BorderLayout. SOUTH);
+            } else {
+                mainPanel.add(panelBoutons);
+            }
         }
         selectionnerArmeUI(TypeArme.MISSILE);
     }
@@ -122,13 +139,13 @@ public class EcranJeu implements Observateur {
 
         JButton active = null;
         switch (type) {
-            case MISSILE: active = btnMissile; break;
+            case MISSILE:  active = btnMissile; break;
             case BOMBE: active = btnBombe; break;
             case SONAR: active = btnSonar; break;
         }
         if (active != null && active.isEnabled()) {
-            active.setBorder(BorderFactory.createLineBorder(Color.RED, 3));
-            active.setBackground(new Color(220, 230, 255));
+            active.setBorder(BorderFactory. createLineBorder(Color.RED, 3));
+            active. setBackground(new Color(220, 230, 255));
         }
     }
 
@@ -144,13 +161,13 @@ public class EcranJeu implements Observateur {
             Font f = new Font(fontName, Font.PLAIN, 14);
             if (f.canDisplay(0x1F680)) return f;
         }
-        return new Font("SansSerif", Font.PLAIN, 14);
+        return new Font("SansSerif", Font. PLAIN, 14);
     }
 
     @Override
     public void miseAJourGrilles() {
         if (vueGrilleJoueur != null) vueGrilleJoueur.repaint();
-        if (vueGrilleAdversaire != null) vueGrilleAdversaire.repaint();
+        if (vueGrilleAdversaire != null) vueGrilleAdversaire. repaint();
     }
 
     @Override
@@ -164,28 +181,32 @@ public class EcranJeu implements Observateur {
 
     @Override
     public void miseAJourStats(int tour, int j, int o, int m, int stockBombe, int stockSonar, boolean sonarUtilisable) {
+        // Mise à jour du bouton Bombe
         if (btnBombe != null) {
             btnBombe.setText(EMOJI_BOMBE + " Bombe (" + stockBombe + ")");
             btnBombe.setEnabled(stockBombe > 0);
         }
+
+        // Mise à jour du bouton Sonar
         if (btnSonar != null) {
-            if (!sonarUtilisable) {
-                btnSonar.setText(EMOJI_SONAR + " Sonar (HS)");
+            if (! sonarUtilisable) {
+                btnSonar. setText(EMOJI_SONAR + " Sonar (HS)");
                 btnSonar.setEnabled(false);
                 resetButtonStyle(btnSonar);
             } else {
-                btnSonar.setText(EMOJI_SONAR + " Sonar (" + stockSonar + ")");
+                btnSonar. setText(EMOJI_SONAR + " Sonar (" + stockSonar + ")");
                 btnSonar.setEnabled(stockSonar > 0);
             }
         }
+
         if (m > 0 && lblMessage != null) {
-            lblMessage.setText(EMOJI_TORNADE + " MALUS (" + m + " trs) " + EMOJI_TORNADE);
+            lblMessage. setText(EMOJI_TORNADE + " MALUS (" + m + " trs) " + EMOJI_TORNADE);
         }
     }
 
     @Override
     public void finDePartie(String messageFin, boolean aGagne) {
-        miseAJourMessage("--- FIN : " + messageFin + " ---");
+        miseAJourMessage("--- FIN :  " + messageFin + " ---");
         if (btnMissile != null) btnMissile.setEnabled(false);
         if (btnBombe != null) btnBombe.setEnabled(false);
         if (btnSonar != null) btnSonar.setEnabled(false);
@@ -196,5 +217,5 @@ public class EcranJeu implements Observateur {
     public JButton getBtnSonar() { return btnSonar; }
     public PanneauGrille getVueGrilleAdversaire() { return vueGrilleAdversaire; }
     public JPanel getMainPanel() { return mainPanel; }
-    public void setMessage(String msg) { if(lblMessage!=null) lblMessage.setText(msg); }
+    public void setMessage(String msg) { if (lblMessage != null) lblMessage.setText(msg); }
 }

@@ -1,13 +1,13 @@
 package vue;
 
-import javax.swing.*;
+import javax. swing.*;
 import java.awt.*;
 import java.util.HashMap;
-import java.util.Map;
+import java. util.Map;
 import modele.jeu.ConfigurationJeu;
-import modele.jeu.Grille;
+import modele.jeu. Grille;
 import modele.navire.TypeNavire;
-import modele.Observateur;
+import modele. Observateur;
 
 public class EcranPlacement extends JPanel implements Observateur {
 
@@ -48,28 +48,36 @@ public class EcranPlacement extends JPanel implements Observateur {
     }
 
     public EcranPlacement(Grille grilleJoueur, ConfigurationJeu config) {
-        this.grilleJoueur = grilleJoueur;
+        this. grilleJoueur = grilleJoueur;
         this.config = config;
 
         initialiserNaviresRestants();
         initialiserPiegesRestants();
 
         setLayout(new BorderLayout(10, 10));
-        setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        setBorder(BorderFactory. createEmptyBorder(20, 20, 20, 20));
 
         // TITRE
         JLabel lblTitre = new JLabel("Configuration de la Flotte", SwingConstants.CENTER);
-        lblTitre.setFont(new Font("Arial", Font.BOLD, 24));
+        lblTitre. setFont(new Font("Arial", Font. BOLD, 24));
         add(lblTitre, BorderLayout.NORTH);
 
         // GRILLE (CENTRE)
         vueGrilleJoueur = new PanneauGrillePlacement(grilleJoueur);
+        // Activer le mode île sur le panneau de grille si configuré
+        vueGrilleJoueur.setModeIle(config.isModeIle());
+
         vueGrilleJoueur.setEcouteurClic((x, y) -> {
             if (radioManuel.isSelected() && listener != null) {
+                // En mode île, empêcher le placement sur l'île
+                if (config.isModeIle() && estDansIle(x, y)) {
+                    JOptionPane.showMessageDialog(this, "Impossible de placer sur l'île !", "Erreur", JOptionPane. WARNING_MESSAGE);
+                    return;
+                }
                 if (navireSelectionne != null) {
                     listener.onPlacerNavire(x, y, navireSelectionne, orientationVerticale);
                 } else if (piegeSelectionne != null) {
-                    listener.onPlacerPiege(x, y, piegeSelectionne);
+                    listener. onPlacerPiege(x, y, piegeSelectionne);
                 }
             }
         });
@@ -81,7 +89,6 @@ public class EcranPlacement extends JPanel implements Observateur {
         // PANNEAU DE DROITE (OUTILS)
         panelDroit = new JPanel(new CardLayout());
         cardLayout = (CardLayout) panelDroit.getLayout();
-        // On force une largeur suffisante pour le "beau panneau"
         panelDroit.setPreferredSize(new Dimension(280, 400));
 
         panelOutilsManuel = creerPanelManuel();
@@ -90,14 +97,13 @@ public class EcranPlacement extends JPanel implements Observateur {
         panelDroit.add(panelOutilsManuel, CARD_MANUEL);
         panelDroit.add(panelOutilsAleatoire, CARD_ALEATOIRE);
 
-        // Ajout explicite à droite
-        add(panelDroit, BorderLayout.EAST);
+        add(panelDroit, BorderLayout. EAST);
 
         // PANNEAU BAS (VALIDATION)
         JPanel panelSud = new JPanel(new BorderLayout());
         lblInfo = new JLabel("Sélectionnez un élément à placer.", SwingConstants.CENTER);
         lblInfo.setFont(new Font("Arial", Font.ITALIC, 14));
-        panelSud.add(lblInfo, BorderLayout.NORTH);
+        panelSud.add(lblInfo, BorderLayout. NORTH);
 
         JPanel pControles = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
         radioManuel = new JRadioButton("Manuel", true);
@@ -110,7 +116,6 @@ public class EcranPlacement extends JPanel implements Observateur {
         radioAleatoire.addActionListener(e -> basculerMode(false));
 
         btnValider = new JButton("✅ Valider et Jouer");
-        // On applique aussi la font emoji au bouton valider au cas où
         btnValider.setFont(getEmojiFont());
         btnValider.setEnabled(false);
         btnValider.addActionListener(e -> { if(listener!=null) listener.onValiderPlacement(); });
@@ -119,7 +124,15 @@ public class EcranPlacement extends JPanel implements Observateur {
         pControles.add(radioAleatoire);
         pControles.add(btnValider);
         panelSud.add(pControles, BorderLayout.CENTER);
-        add(panelSud, BorderLayout.SOUTH);
+        add(panelSud, BorderLayout. SOUTH);
+    }
+
+    /**
+     * Vérifie si une case est dans la zone île (4x4 au centre pour une grille 10x10)
+     */
+    private boolean estDansIle(int x, int y) {
+        if (! config.isModeIle() || grilleJoueur.getTaille() != 10) return false;
+        return x >= 3 && x <= 6 && y >= 3 && y <= 6;
     }
 
     private JPanel creerPanelManuel() {
@@ -127,7 +140,7 @@ public class EcranPlacement extends JPanel implements Observateur {
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
         p.setBorder(BorderFactory.createTitledBorder("Outils de placement"));
 
-        btnChangerOrientation = new JButton("Orientation : Horizontal");
+        btnChangerOrientation = new JButton("Orientation :  Horizontal");
         btnChangerOrientation.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnChangerOrientation.addActionListener(e -> {
             orientationVerticale = !orientationVerticale;
@@ -144,56 +157,66 @@ public class EcranPlacement extends JPanel implements Observateur {
         p.add(Box.createVerticalStrut(5));
 
         boutonsNavires = new HashMap<>();
-        Font emojiFont = getEmojiFont(); // On récupère la police compatible
+        Font emojiFont = getEmojiFont();
 
-        for (TypeNavire type : TypeNavire.values()) {
-            if (naviresRestants.get(type) > 0) {
+        for (TypeNavire type : TypeNavire. values()) {
+            if (naviresRestants. get(type) > 0) {
                 JButton b = new JButton(getTexteBouton(type));
-                b.setFont(emojiFont); // Application de la police
+                b.setFont(emojiFont);
                 b.setAlignmentX(Component.CENTER_ALIGNMENT);
-                b.setMaximumSize(new Dimension(250, 30)); // Largeur fixe pour l'esthétique
-                b.addActionListener(e -> selectionnerNavire(type));
+                b.setMaximumSize(new Dimension(250, 30));
+                b. addActionListener(e -> selectionnerNavire(type));
                 boutonsNavires.put(type, b);
                 p.add(b);
                 p.add(Box.createVerticalStrut(5));
             }
         }
 
-        p.add(Box.createVerticalStrut(15));
+        p.add(Box. createVerticalStrut(15));
 
-        // -- PIÈGES --
-        JLabel lblPieges = new JLabel("--- PIÈGES SPÉCIAUX ---");
-        lblPieges.setAlignmentX(Component.CENTER_ALIGNMENT);
-        p.add(lblPieges);
-        p.add(Box.createVerticalStrut(5));
+        // -- PIÈGES -- (Seulement si mode île n'est PAS activé)
+        if (! config.isModeIle()) {
+            JLabel lblPieges = new JLabel("--- PIÈGES SPÉCIAUX ---");
+            lblPieges.setAlignmentX(Component.CENTER_ALIGNMENT);
+            p.add(lblPieges);
+            p.add(Box.createVerticalStrut(5));
 
-        boutonsPieges = new HashMap<>();
+            boutonsPieges = new HashMap<>();
 
-        JButton btnTrouNoir = new JButton(EMOJI_TROU_NOIR + " Trou Noir (" + piegesRestants.get("TrouNoir") + ")");
-        btnTrouNoir.setFont(emojiFont); // Application de la police
-        btnTrouNoir.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnTrouNoir.setMaximumSize(new Dimension(250, 30));
-        btnTrouNoir.addActionListener(e -> selectionnerPiege("TrouNoir"));
-        boutonsPieges.put("TrouNoir", btnTrouNoir);
-        p.add(btnTrouNoir);
-        p.add(Box.createVerticalStrut(5));
+            JButton btnTrouNoir = new JButton(EMOJI_TROU_NOIR + " Trou Noir (" + piegesRestants.get("TrouNoir") + ")");
+            btnTrouNoir.setFont(emojiFont);
+            btnTrouNoir.setAlignmentX(Component.CENTER_ALIGNMENT);
+            btnTrouNoir.setMaximumSize(new Dimension(250, 30));
+            btnTrouNoir.addActionListener(e -> selectionnerPiege("TrouNoir"));
+            boutonsPieges. put("TrouNoir", btnTrouNoir);
+            p.add(btnTrouNoir);
+            p.add(Box.createVerticalStrut(5));
 
-        JButton btnTornade = new JButton(EMOJI_TORNADE + " Tornade (" + piegesRestants.get("Tornade") + ")");
-        btnTornade.setFont(emojiFont); // Application de la police
-        btnTornade.setAlignmentX(Component.CENTER_ALIGNMENT);
-        btnTornade.setMaximumSize(new Dimension(250, 30));
-        btnTornade.addActionListener(e -> selectionnerPiege("Tornade"));
-        boutonsPieges.put("Tornade", btnTornade);
-        p.add(btnTornade);
+            JButton btnTornade = new JButton(EMOJI_TORNADE + " Tornade (" + piegesRestants.get("Tornade") + ")");
+            btnTornade. setFont(emojiFont);
+            btnTornade. setAlignmentX(Component.CENTER_ALIGNMENT);
+            btnTornade. setMaximumSize(new Dimension(250, 30));
+            btnTornade.addActionListener(e -> selectionnerPiege("Tornade"));
+            boutonsPieges.put("Tornade", btnTornade);
+            p.add(btnTornade);
+        } else {
+            // En mode île, afficher un message
+            JLabel lblModeIle = new JLabel("Mode Île : Pas de pièges");
+            lblModeIle.setAlignmentX(Component.CENTER_ALIGNMENT);
+            lblModeIle. setForeground(Color. GRAY);
+            p.add(lblModeIle);
+            boutonsPieges = new HashMap<>(); // Initialiser vide
+        }
 
         return p;
     }
 
     private JPanel creerPanelAleatoire() {
         JPanel p = new JPanel(new GridBagLayout());
-        p.setBorder(BorderFactory.createTitledBorder("Génération Automatique"));
+        p.setBorder(BorderFactory. createTitledBorder("Génération Automatique"));
 
-        btnPlacementAleatoire = new JButton("🎲 Générer Flotte & Pièges");
+        String btnText = config.isModeIle() ? "🎲 Générer Flotte" : "🎲 Générer Flotte & Pièges";
+        btnPlacementAleatoire = new JButton(btnText);
         btnPlacementAleatoire.setFont(getEmojiFont());
         btnPlacementAleatoire.setPreferredSize(new Dimension(200, 50));
         btnPlacementAleatoire.addActionListener(e -> { if(listener!=null) listener.onPlacementAleatoire(); });
@@ -202,15 +225,13 @@ public class EcranPlacement extends JPanel implements Observateur {
         return p;
     }
 
-    // ... (Le reste des méthodes logiques ne change pas, mais je remets les Helpers importants) ...
-
     private void basculerMode(boolean modeManuel) {
         if(listener!=null) listener.onReinitialiser();
         btnValider.setEnabled(false);
         if(modeManuel) {
             reinitialiserEtatManuel();
             cardLayout.show(panelDroit, CARD_MANUEL);
-            lblInfo.setText("Mode Manuel : Placez vos navires et pièges.");
+            lblInfo.setText("Mode Manuel : Placez vos navires" + (config.isModeIle() ? "." : " et pièges. "));
         } else {
             vueGrilleJoueur.clearPreview();
             cardLayout.show(panelDroit, CARD_ALEATOIRE);
@@ -219,7 +240,7 @@ public class EcranPlacement extends JPanel implements Observateur {
     }
 
     private void selectionnerNavire(TypeNavire type) {
-        if (naviresRestants.get(type) > 0) {
+        if (naviresRestants. get(type) > 0) {
             navireSelectionne = type;
             piegeSelectionne = null;
             lblInfo.setText("Placement Navire : " + type);
@@ -230,13 +251,13 @@ public class EcranPlacement extends JPanel implements Observateur {
     }
 
     private void selectionnerPiege(String type) {
+        if (config.isModeIle()) return; // Pas de pièges en mode île
         if (piegesRestants.get(type) > 0) {
             piegeSelectionne = type;
             navireSelectionne = null;
-            lblInfo.setText("Placement Piège : " + type);
+            lblInfo.setText("Placement Piège :  " + type);
             resetBoutonsCouleurs();
-            if(boutonsPieges.get(type)!=null) boutonsPieges.get(type).setBackground(Color.ORANGE);
-            // On active la preview taille 1 pour le piège
+            if(boutonsPieges. get(type)!=null) boutonsPieges.get(type).setBackground(Color.ORANGE);
             vueGrilleJoueur.setPreview(1, false);
         }
     }
@@ -247,20 +268,20 @@ public class EcranPlacement extends JPanel implements Observateur {
     }
 
     private void mettreAJourPreview() {
-        if (navireSelectionne != null) vueGrilleJoueur.setPreview(navireSelectionne.getTaille(), orientationVerticale);
+        if (navireSelectionne != null) vueGrilleJoueur.setPreview(navireSelectionne. getTaille(), orientationVerticale);
         else if (piegeSelectionne != null) vueGrilleJoueur.setPreview(1, false);
-        else vueGrilleJoueur.clearPreview();
+        else vueGrilleJoueur. clearPreview();
     }
 
     public void navirePlaceAvecSucces(TypeNavire type) {
         int reste = naviresRestants.get(type) - 1;
-        naviresRestants.put(type, reste);
+        naviresRestants. put(type, reste);
         if (boutonsNavires.containsKey(type)) {
             JButton btn = boutonsNavires.get(type);
             btn.setText(getTexteBouton(type));
             if (reste <= 0) {
                 btn.setEnabled(false);
-                btn.setBackground(Color.LIGHT_GRAY);
+                btn.setBackground(Color. LIGHT_GRAY);
                 navireSelectionne = null;
                 vueGrilleJoueur.clearPreview();
             }
@@ -269,28 +290,29 @@ public class EcranPlacement extends JPanel implements Observateur {
     }
 
     public void piegePlaceAvecSucces(String type) {
+        if (config.isModeIle()) return; // Pas de pièges en mode île
         int reste = piegesRestants.get(type) - 1;
         piegesRestants.put(type, reste);
         JButton btn = boutonsPieges.get(type);
         if (btn != null) {
-            String emoji = type.equals("TrouNoir") ? EMOJI_TROU_NOIR : EMOJI_TORNADE;
-            btn.setText(emoji + " " + type + " (" + reste + ")");
+            String emoji = type. equals("TrouNoir") ? EMOJI_TROU_NOIR :  EMOJI_TORNADE;
+            btn. setText(emoji + " " + type + " (" + reste + ")");
             if (reste <= 0) {
                 btn.setEnabled(false);
-                btn.setBackground(Color.LIGHT_GRAY);
+                btn. setBackground(Color. LIGHT_GRAY);
                 piegeSelectionne = null;
-                vueGrilleJoueur.clearPreview(); // Enlever la preview
+                vueGrilleJoueur.clearPreview();
             }
         }
     }
 
     public void placementEchoue(String raison) { JOptionPane.showMessageDialog(this, raison, "Erreur", JOptionPane.WARNING_MESSAGE); }
-    public void tousNaviresPlaces() { btnValider.setEnabled(true); lblInfo.setText("Prêt !"); }
+    public void tousNaviresPlaces() { btnValider.setEnabled(true); lblInfo.setText("Prêt ! "); }
 
     private void verifierSiComplet() {
-        boolean naviresOk = naviresRestants.values().stream().allMatch(i -> i == 0);
+        boolean naviresOk = naviresRestants. values().stream().allMatch(i -> i == 0);
         btnValider.setEnabled(naviresOk);
-        if(naviresOk) lblInfo.setText("Flotte prête ! Vous pouvez valider.");
+        if(naviresOk) lblInfo.setText("Flotte prête !  Vous pouvez valider.");
     }
 
     private void reinitialiserEtatManuel() {
@@ -308,44 +330,47 @@ public class EcranPlacement extends JPanel implements Observateur {
                 b.setText(getTexteBouton(t));
             }
         }
-        if (boutonsPieges != null) {
-            for (String p : boutonsPieges.keySet()) {
-                JButton b = boutonsPieges.get(p);
+        if (boutonsPieges != null && !config.isModeIle()) {
+            for (String pType : boutonsPieges.keySet()) {
+                JButton b = boutonsPieges.get(pType);
                 b.setEnabled(true);
                 b.setBackground(null);
-                String emoji = p.equals("TrouNoir") ? EMOJI_TROU_NOIR : EMOJI_TORNADE;
-                b.setText(emoji + " " + p + " (1)");
+                String emoji = pType. equals("TrouNoir") ? EMOJI_TROU_NOIR :  EMOJI_TORNADE;
+                b. setText(emoji + " " + pType + " (1)");
             }
         }
     }
 
     private void initialiserNaviresRestants() {
         naviresRestants = new HashMap<>();
-        for (TypeNavire type : TypeNavire.values()) naviresRestants.put(type, config.getNbNavire(type));
+        for (TypeNavire type : TypeNavire. values()) naviresRestants. put(type, config.getNbNavire(type));
     }
 
     private void initialiserPiegesRestants() {
         piegesRestants = new HashMap<>();
-        piegesRestants.put("TrouNoir", 1);
-        piegesRestants.put("Tornade", 1);
+        if (config.isModeIle()) {
+            // Pas de pièges en mode île
+            piegesRestants.put("TrouNoir", 0);
+            piegesRestants.put("Tornade", 0);
+        } else {
+            piegesRestants.put("TrouNoir", 1);
+            piegesRestants.put("Tornade", 1);
+        }
     }
 
-    /**
-     * Méthode cruciale pour afficher les émojis correctement sur tous les systèmes.
-     */
     private Font getEmojiFont() {
         String[] fontNames = {"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Dialog"};
         for (String fontName : fontNames) {
             Font f = new Font(fontName, Font.PLAIN, 12);
-            if (f.canDisplay(0x1F680)) return f; // Test sur un emoji complexe
+            if (f.canDisplay(0x1F680)) return f;
         }
-        return new Font("SansSerif", Font.PLAIN, 12);
+        return new Font("SansSerif", Font. PLAIN, 12);
     }
 
-    private String getTexteBouton(TypeNavire t) { return t.name() + " (" + naviresRestants.get(t) + ")"; }
+    private String getTexteBouton(TypeNavire t) { return t.name() + " (" + naviresRestants. get(t) + ")"; }
 
     public void setPlacementListener(PlacementListener l) { this.listener = l; }
-    public void setGrille(Grille g) { this.grilleJoueur = g; this.vueGrilleJoueur.setGrille(g); }
+    public void setGrille(Grille g) { this.grilleJoueur = g; this.vueGrilleJoueur. setGrille(g); }
 
     @Override public void miseAJourGrilles() { vueGrilleJoueur.repaint(); }
     @Override public void miseAJourMessage(String m) {}

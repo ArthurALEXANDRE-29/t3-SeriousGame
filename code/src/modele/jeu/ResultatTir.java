@@ -1,4 +1,4 @@
-package modele.jeu;
+package modele. jeu;
 
 /**
  * Définit le résultat d'une action de tir.
@@ -11,5 +11,8 @@ public enum ResultatTir {
     DEJA_TOUCHE,        // Case déjà visée auparavant
     PIEGE_TROU_NOIR,    // Un piège Trou Noir a été activé
     PIEGE_TORNADE,      // Un piège Tornade a été activé
-    IMPOSSIBLE          // Tir hors grille ou invalide
+    IMPOSSIBLE,         // Tir hors grille ou invalide
+    ILE_VIDE,           // Fouille de l'île :  rien trouvé
+    ILE_ARME_BOMBE,     // Fouille de l'île : bombe trouvée
+    ILE_ARME_SONAR      // Fouille de l'île : sonar trouvé
 }

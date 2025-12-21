@@ -1,15 +1,15 @@
 package vue;
 
-import javax.swing.*;
+import javax. swing.*;
 import java.awt.*;
 import java.awt.event.MouseAdapter;
-import java.awt.event.MouseEvent;
+import java.awt. event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
 import modele.Coordonnee;
-import modele.jeu.EtatCase;
+import modele.jeu. EtatCase;
 import modele.jeu.Grille;
 import modele.jeu.Case;
-import modele.piege.Piege;
+import modele.piege. Piege;
 
 public class PanneauGrillePlacement extends JPanel {
 
@@ -20,6 +20,10 @@ public class PanneauGrillePlacement extends JPanel {
     private Grille grille;
     private int tailleCase = 30;
     private EcouteurClic ecouteur;
+    private boolean modeIle = false;
+
+    // Couleur sable pour l'île
+    private static final Color COULEUR_SABLE = new Color(210, 180, 140);
 
     // Variables Preview
     private int previewX = -1;
@@ -29,7 +33,7 @@ public class PanneauGrillePlacement extends JPanel {
     private boolean previewValide = false;
 
     public PanneauGrillePlacement(Grille grille) {
-        this.grille = grille;
+        this. grille = grille;
         int cote = grille.getTaille() * tailleCase;
         this.setPreferredSize(new Dimension(cote + 1, cote + 1));
         this.setBackground(Color.WHITE);
@@ -43,6 +47,7 @@ public class PanneauGrillePlacement extends JPanel {
                     ecouteur.onClic(x, y);
                 }
             }
+
             @Override
             public void mouseExited(MouseEvent e) {
                 previewX = -1;
@@ -66,10 +71,15 @@ public class PanneauGrillePlacement extends JPanel {
         });
     }
 
+    public void setModeIle(boolean modeIle) {
+        this.modeIle = modeIle;
+        repaint();
+    }
+
     public void setEcouteurClic(EcouteurClic ecouteur) { this.ecouteur = ecouteur; }
 
     public void setPreview(int taille, boolean vertical) {
-        this.previewTaille = taille;
+        this. previewTaille = taille;
         this.previewVertical = vertical;
         mettreAJourPreviewValide();
         repaint();
@@ -87,8 +97,32 @@ public class PanneauGrillePlacement extends JPanel {
             previewValide = false;
             return;
         }
-        // Pour les pièges (taille 1), la méthode peutPlacer fonctionne aussi
+        // Vérifier si le placement chevauche l'île en mode île
+        if (modeIle && chevaucheIle(previewX, previewY, previewTaille, previewVertical)) {
+            previewValide = false;
+            return;
+        }
         previewValide = grille.peutPlacer(previewTaille, new Coordonnee(previewX, previewY), previewVertical);
+    }
+
+    /**
+     * Vérifie si une case est dans la zone île (4x4 au centre pour une grille 10x10)
+     */
+    private boolean estDansIle(int x, int y) {
+        if (! modeIle || grille.getTaille() != 10) return false;
+        return x >= 3 && x <= 6 && y >= 3 && y <= 6;
+    }
+
+    /**
+     * Vérifie si un placement de bateau chevauche l'île
+     */
+    private boolean chevaucheIle(int startX, int startY, int taille, boolean vertical) {
+        for (int i = 0; i < taille; i++) {
+            int x = vertical ? startX :  startX + i;
+            int y = vertical ? startY + i : startY;
+            if (estDansIle(x, y)) return true;
+        }
+        return false;
     }
 
     private boolean estDansGrille(int x, int y) {
@@ -111,9 +145,11 @@ public class PanneauGrillePlacement extends JPanel {
                 EtatCase etat = laCase.getEtat();
 
                 Color couleur;
-                // Logique d'affichage
-                if (etat == EtatCase.EAU) {
-                    // Si c'est de l'eau, on regarde si un piège est caché
+
+                // Priorité à l'île
+                if (estDansIle(x, y) || etat == EtatCase. ILE) {
+                    couleur = COULEUR_SABLE;
+                } else if (etat == EtatCase.EAU) {
                     if (laCase.getContenu() instanceof Piege) {
                         couleur = new Color(138, 43, 226); // Violet pour les pièges
                     } else {
@@ -121,25 +157,25 @@ public class PanneauGrillePlacement extends JPanel {
                     }
                 } else if (etat == EtatCase.NAV_INTACT) {
                     couleur = Color.GRAY;
-                } else if (etat == EtatCase.NAV_TOUCHE) {
-                    couleur = Color.ORANGE;
+                } else if (etat == EtatCase. NAV_TOUCHE) {
+                    couleur = Color. ORANGE;
                 } else if (etat == EtatCase.NAV_COULE) {
                     couleur = Color.RED;
                 } else if (etat == EtatCase.TIR_MANQUE) {
-                    couleur = Color.WHITE;
+                    couleur = Color. WHITE;
                 } else {
-                    couleur = Color.BLACK;
+                    couleur = new Color(173, 216, 230);
                 }
 
                 g2d.setColor(couleur);
                 g2d.fillRect(x * tailleCase, y * tailleCase, tailleCase, tailleCase);
-                g2d.setColor(Color.DARK_GRAY);
-                g2d.drawRect(x * tailleCase, y * tailleCase, tailleCase, tailleCase);
+                g2d.setColor(Color. DARK_GRAY);
+                g2d. drawRect(x * tailleCase, y * tailleCase, tailleCase, tailleCase);
 
-                // Petit symbole pour les pièges
-                if (laCase.getContenu() instanceof Piege) {
+                // Petit symbole pour les pièges (seulement si pas dans l'île)
+                if (! estDansIle(x, y) && laCase.getContenu() instanceof Piege) {
                     g2d.setColor(Color.WHITE);
-                    g2d.drawString("?", x * tailleCase + 10, y * tailleCase + 20);
+                    g2d.drawString("? ", x * tailleCase + 10, y * tailleCase + 20);
                 }
             }
         }
@@ -153,7 +189,7 @@ public class PanneauGrillePlacement extends JPanel {
                 int px = previewVertical ? previewX : previewX + i;
                 int py = previewVertical ? previewY + i : previewY;
                 if (estDansGrille(px, py)) {
-                    g2d.fillRect(px * tailleCase, py * tailleCase, tailleCase, tailleCase);
+                    g2d. fillRect(px * tailleCase, py * tailleCase, tailleCase, tailleCase);
                     g2d.setColor(previewValide ? Color.GREEN : Color.RED);
                     g2d.drawRect(px * tailleCase, py * tailleCase, tailleCase, tailleCase);
                 }

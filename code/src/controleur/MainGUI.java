@@ -1,10 +1,10 @@
 package controleur;
 
-import modele.jeu.ConfigurationJeu;
+import modele.jeu. ConfigurationJeu;
 import modele.jeu.Partie;
 import modele.navire.TypeNavire;
 import vue.EcranConfiguration;
-import vue.FenetrePrincipale;
+import vue. FenetrePrincipale;
 import vue.EcranFinPartie;
 import javax.swing.*;
 
@@ -41,7 +41,7 @@ public class MainGUI {
             modeIle = ecranConfig.isModeIle();
 
             config = new ConfigurationJeu(taille, modeIle);
-            config.setNbNavire(TypeNavire.PORTE_AVION, ecranConfig.getNbPorteAvion());
+            config.setNbNavire(TypeNavire. PORTE_AVION, ecranConfig.getNbPorteAvion());
             config.setNbNavire(TypeNavire.CROISEUR, ecranConfig.getNbCroiseur());
             config.setNbNavire(TypeNavire.CONTRE_TORPILLEUR, ecranConfig.getNbContreTorpilleur());
             config.setNbNavire(TypeNavire.SOUS_MARIN, ecranConfig.getNbSousMarin());
@@ -73,12 +73,13 @@ public class MainGUI {
         }
 
         // 1. Démarre la logique (placement IA, etc.)
-        partie.demarrerPartie();
+        partie. demarrerPartie();
 
-        // 2. Initialise l'interface
+        // 2. Initialise l'interface avec le mode île
         fenetre.initialiserEcranJeu(
                 partie.getJoueurHumain().getGrille(),
-                partie.getOrdi().getGrille()
+                partie. getOrdi().getGrille(),
+                partie.getConfig().isModeIle()
         );
 
         // 3. Connecte le contrôleur et l'observateur
@@ -86,7 +87,6 @@ public class MainGUI {
             partie.abonner(fenetre.getEcranJeu());
             controleurJeu = new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
 
-            // CORRECTION 3 : Force l'affichage des munitions MAINTENANT que la vue est connectée
             partie.forcerMiseAJourVues();
         }
 
@@ -95,13 +95,13 @@ public class MainGUI {
     }
 
     private static void configurerBoutonsFinPartie() {
-        EcranFinPartie ecranFin = fenetre.getEcranFinPartie();
+        EcranFinPartie ecranFin = fenetre. getEcranFinPartie();
         if (ecranFin != null) {
             for (var l : ecranFin.getBtnRejouer().getActionListeners()) ecranFin.getBtnRejouer().removeActionListener(l);
             for (var l : ecranFin.getBtnQuitter().getActionListeners()) ecranFin.getBtnQuitter().removeActionListener(l);
 
             ecranFin.getBtnRejouer().addActionListener(e -> rejouerPartie());
-            ecranFin.getBtnQuitter().addActionListener(e -> System.exit(0));
+            ecranFin. getBtnQuitter().addActionListener(e -> System.exit(0));
         }
     }
 
