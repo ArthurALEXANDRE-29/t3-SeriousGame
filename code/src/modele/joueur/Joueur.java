@@ -7,7 +7,7 @@ import modele.arme.MissileStandard;
 import modele.arme.Bombe;
 import modele.arme.Sonar;
 import modele.jeu.Case;
-import modele.jeu.ConfigurationJeu; // Nécessaire pour D2
+import modele.jeu.ConfigurationJeu;
 import modele.jeu.EtatCase;
 import modele.jeu.Grille;
 import modele.jeu.ResultatTir;
@@ -25,7 +25,6 @@ public class Joueur {
     private String nom;
     private Grille grille;
     private Inventaire inventaire;
-
     private List<Navire> navires;
     private StrategieTir strategie;
 
@@ -37,17 +36,16 @@ public class Joueur {
         this.strategie = new StrategieAleatoire();
     }
 
-    /**
-     * MODIFICATION D2 : Place la flotte en fonction de la configuration choisie.
-     * Correction : La logique aléatoire est faite ici directement.
-     */
+    // --- CORRECTION : Ajout du getter manquant ---
+    public Inventaire getInventaire() {
+        return this.inventaire;
+    }
+
     public void placerFlotteAleatoire(ConfigurationJeu config) {
         viderNavires();
         grille.reinitialiser();
-
         Random rand = new Random();
 
-        // On parcourt la configuration (ex: Porte-Avion -> 2, Croiseur -> 0...)
         for (Map.Entry<TypeNavire, Integer> entry : config.getConfigNavires().entrySet()) {
             TypeNavire type = entry.getKey();
             int nombre = entry.getValue();
@@ -56,38 +54,23 @@ public class Joueur {
                 Navire n = fabriqueNavire(type);
                 boolean place = false;
                 int essais = 0;
-
                 while (!place && essais < 1000) {
-                    // --- Logique de placement aléatoire ---
                     int x = rand.nextInt(grille.getTaille());
                     int y = rand.nextInt(grille.getTaille());
-                    boolean vertical = rand.nextBoolean(); // Orientation au hasard
-
+                    boolean vertical = rand.nextBoolean();
                     place = grille.placerNavire(n, new Coordonnee(x, y), vertical);
                     essais++;
                 }
-
-                if (place) {
-                    ajouterNavire(n);
-                } else {
-                    System.err.println("Impossible de placer " + type + " après " + essais + " essais.");
-                }
+                if (place) ajouterNavire(n);
             }
         }
     }
 
-    /**
-     * Ancienne méthode (garde la compatibilité si besoin, ou pour debug)
-     */
+    // Méthode de compatibilité (si appelée sans config)
     public void placerFlotteAleatoire() {
-        // Configuration par défaut : 1 de chaque
-        ConfigurationJeu configDefaut = new ConfigurationJeu(grille.getTaille(), false);
-        placerFlotteAleatoire(configDefaut);
+        placerFlotteAleatoire(new ConfigurationJeu(grille.getTaille(), false));
     }
 
-    /**
-     * Méthode helper pour créer les instances de navires selon le type.
-     */
     private Navire fabriqueNavire(TypeNavire type) {
         switch(type) {
             case PORTE_AVION: return new PorteAvion();
@@ -99,20 +82,16 @@ public class Joueur {
         }
     }
 
-    // --- PLACEMENT DES PIÈGES ---
     public void placerPiegesAleatoire() {
         Random rand = new Random();
-        int taille = grille.getTaille();
-        String[] typesPieges = { "TrouNoir", "Tornade" };
-
-        for (String type : typesPieges) {
+        String[] types = { "TrouNoir", "Tornade" };
+        for (String type : types) {
             boolean place = false;
             int essais = 0;
             while (!place && essais < 100) {
-                int x = rand.nextInt(taille);
-                int y = rand.nextInt(taille);
+                int x = rand.nextInt(grille.getTaille());
+                int y = rand.nextInt(grille.getTaille());
                 Coordonnee c = new Coordonnee(x, y);
-
                 Piege p = type.equals("TrouNoir") ? new TrouNoir(c) : new Tornade(c);
                 place = grille.placerPiege(p, c);
                 essais++;
@@ -120,11 +99,7 @@ public class Joueur {
         }
     }
 
-    // --- RESTE DU CODE (Tirs, Armes, Getters) ---
-
-    public ResultatTir subirTir(Coordonnee c, Arme arme) {
-        return arme.utiliser(this.grille, c);
-    }
+    public ResultatTir subirTir(Coordonnee c, Arme arme) { return arme.utiliser(this.grille, c); }
 
     public Arme selectionnerArme(TypeArme type) {
         if (!inventaire.aMunition(type)) return null;
@@ -135,20 +110,15 @@ public class Joueur {
         }
     }
 
-    public void consommerMunition(TypeArme type) {
-        inventaire.consommerMunition(type);
-    }
-
+    public void consommerMunition(TypeArme type) { inventaire.consommerMunition(type); }
     public Grille getGrille() { return grille; }
     public String getNom() { return nom; }
     public int getStock(TypeArme type) { return inventaire.getStock(type); }
-
     public void setStrategie(StrategieTir strategie) { this.strategie = strategie; }
     public Coordonnee choisirCible(Grille grilleAdverse) { return strategie.choisirCible(grilleAdverse); }
 
     public void retourTir(Coordonnee c, ResultatTir resultat) {
         if (strategie instanceof StrategieIntelligente) {
-            // Si votre StrategieIntelligente a cette méthode, décommentez :
             ((StrategieIntelligente) strategie).retourTir(c, resultat);
         }
     }
@@ -157,9 +127,7 @@ public class Joueur {
         for(int x=0; x<grille.getTaille(); x++) {
             for(int y=0; y<grille.getTaille(); y++) {
                 Case c = grille.getCase(new Coordonnee(x, y));
-                if (c.getEtat() == EtatCase.NAV_INTACT || c.getEtat() == EtatCase.NAV_TOUCHE) {
-                    return false;
-                }
+                if (c.getEtat() == EtatCase.NAV_INTACT || c.getEtat() == EtatCase.NAV_TOUCHE) return false;
             }
         }
         return true;
@@ -170,8 +138,7 @@ public class Joueur {
             for (int y = 0; y < grille.getTaille(); y++) {
                 Case c = grille.getCase(new Coordonnee(x, y));
                 if (c.getContenu() instanceof SousMarin) {
-                    SousMarin sm = (SousMarin) c.getContenu();
-                    if (! sm.estCoule()) return true;
+                    if (!((SousMarin) c.getContenu()).estCoule()) return true;
                 }
             }
         }

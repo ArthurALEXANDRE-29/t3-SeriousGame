@@ -9,37 +9,39 @@ import modele.jeu.Grille;
 import modele.navire.TypeNavire;
 import modele.Observateur;
 
-// ... (le début du fichier reste inchangé jusqu'aux méthodes Override en bas) ...
-// Je remets juste la classe pour le contexte, assurez-vous de copier tout le fichier ou
-// juste la méthode en bas si vous savez faire. Pour éviter les erreurs, voici le fichier complet (raccourci aux imports et méthodes clés modifiées).
-
 public class EcranPlacement extends JPanel implements Observateur {
 
-    // ... (Attributs identiques à avant) ...
     private PanneauGrillePlacement vueGrilleJoueur;
-    private JRadioButton radioManuel;
-    private JRadioButton radioAleatoire;
-    private JButton btnValider;
-    private JButton btnPlacementAleatoire;
-    private JPanel panelDroit;
+    private JRadioButton radioManuel, radioAleatoire;
+    private JButton btnValider, btnPlacementAleatoire, btnChangerOrientation;
+    private JPanel panelDroit, panelOutilsManuel, panelOutilsAleatoire;
     private CardLayout cardLayout;
-    private JPanel panelOutilsManuel;
-    private JPanel panelOutilsAleatoire;
     private JLabel lblInfo;
-    private JButton btnChangerOrientation;
+
     private static final String CARD_MANUEL = "MANUEL";
     private static final String CARD_ALEATOIRE = "ALEATOIRE";
+
+    // Emojis Unicode Sécurisés
+    private static final String EMOJI_TROU_NOIR = "\u26AB"; // ⚫
+    private static final String EMOJI_TORNADE = "\uD83C\uDF2A"; // 🌪️
+
     private Grille grilleJoueur;
     private ConfigurationJeu config;
+
     private Map<TypeNavire, JButton> boutonsNavires;
     private Map<TypeNavire, Integer> naviresRestants;
     private TypeNavire navireSelectionne = null;
+
+    private Map<String, JButton> boutonsPieges;
+    private Map<String, Integer> piegesRestants;
+    private String piegeSelectionne = null;
+
     private boolean orientationVerticale = false;
     private PlacementListener listener;
 
     public interface PlacementListener {
         void onPlacerNavire(int x, int y, TypeNavire type, boolean vertical);
-        void onPlacerPiege(int x, int y, String typePiege); // Ajouté précédemment pour D10
+        void onPlacerPiege(int x, int y, String typePiege);
         void onPlacementAleatoire();
         void onValiderPlacement();
         void onReinitialiser();
@@ -48,69 +50,83 @@ public class EcranPlacement extends JPanel implements Observateur {
     public EcranPlacement(Grille grilleJoueur, ConfigurationJeu config) {
         this.grilleJoueur = grilleJoueur;
         this.config = config;
-        initialiserNaviresRestants();
 
-        // ... (Code IHM identique à votre version précédente) ...
+        initialiserNaviresRestants();
+        initialiserPiegesRestants();
+
         setLayout(new BorderLayout(10, 10));
         setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        // TITRE
         JLabel lblTitre = new JLabel("Configuration de la Flotte", SwingConstants.CENTER);
         lblTitre.setFont(new Font("Arial", Font.BOLD, 24));
         add(lblTitre, BorderLayout.NORTH);
+
+        // GRILLE (CENTRE)
         vueGrilleJoueur = new PanneauGrillePlacement(grilleJoueur);
         vueGrilleJoueur.setEcouteurClic((x, y) -> {
-            if (radioManuel.isSelected() && navireSelectionne != null && listener != null) {
-                listener.onPlacerNavire(x, y, navireSelectionne, orientationVerticale);
+            if (radioManuel.isSelected() && listener != null) {
+                if (navireSelectionne != null) {
+                    listener.onPlacerNavire(x, y, navireSelectionne, orientationVerticale);
+                } else if (piegeSelectionne != null) {
+                    listener.onPlacerPiege(x, y, piegeSelectionne);
+                }
             }
         });
+
         JPanel pGrille = new JPanel(new GridBagLayout());
         pGrille.add(vueGrilleJoueur);
         add(pGrille, BorderLayout.CENTER);
+
+        // PANNEAU DE DROITE (OUTILS)
         panelDroit = new JPanel(new CardLayout());
         cardLayout = (CardLayout) panelDroit.getLayout();
-        panelDroit.setPreferredSize(new Dimension(240, 400));
+        // On force une largeur suffisante pour le "beau panneau"
+        panelDroit.setPreferredSize(new Dimension(280, 400));
+
         panelOutilsManuel = creerPanelManuel();
         panelOutilsAleatoire = creerPanelAleatoire();
+
         panelDroit.add(panelOutilsManuel, CARD_MANUEL);
         panelDroit.add(panelOutilsAleatoire, CARD_ALEATOIRE);
+
+        // Ajout explicite à droite
         add(panelDroit, BorderLayout.EAST);
+
+        // PANNEAU BAS (VALIDATION)
         JPanel panelSud = new JPanel(new BorderLayout());
-        lblInfo = new JLabel("Sélectionnez un navire à placer.", SwingConstants.CENTER);
+        lblInfo = new JLabel("Sélectionnez un élément à placer.", SwingConstants.CENTER);
         lblInfo.setFont(new Font("Arial", Font.ITALIC, 14));
-        lblInfo.setBorder(BorderFactory.createEmptyBorder(5,0,10,0));
         panelSud.add(lblInfo, BorderLayout.NORTH);
+
         JPanel pControles = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 10));
         radioManuel = new JRadioButton("Manuel", true);
         radioAleatoire = new JRadioButton("Aléatoire");
         ButtonGroup bg = new ButtonGroup();
         bg.add(radioManuel);
         bg.add(radioAleatoire);
+
         radioManuel.addActionListener(e -> basculerMode(true));
         radioAleatoire.addActionListener(e -> basculerMode(false));
+
         btnValider = new JButton("✅ Valider et Jouer");
-        btnValider.setFont(new Font("Arial", Font.BOLD, 14));
-        btnValider.setBackground(new Color(76, 175, 80));
-        btnValider.setPreferredSize(new Dimension(200, 40));
+        // On applique aussi la font emoji au bouton valider au cas où
+        btnValider.setFont(getEmojiFont());
         btnValider.setEnabled(false);
-        btnValider.addActionListener(e -> {
-            if (listener != null) listener.onValiderPlacement();
-        });
+        btnValider.addActionListener(e -> { if(listener!=null) listener.onValiderPlacement(); });
+
         pControles.add(radioManuel);
         pControles.add(radioAleatoire);
-        pControles.add(Box.createHorizontalStrut(20));
         pControles.add(btnValider);
         panelSud.add(pControles, BorderLayout.CENTER);
         add(panelSud, BorderLayout.SOUTH);
     }
 
-    // ... (Méthodes creerPanelManuel, creerPanelAleatoire, basculerMode, etc. identiques) ...
-    // Pour simplifier, je ne remets pas tout le code IHM s'il n'a pas changé,
-    // MAIS l'utilisateur a demandé le fichier entier pour éviter les erreurs.
-    // Je vais donc inclure les méthodes privées rapidement.
-
     private JPanel creerPanelManuel() {
         JPanel p = new JPanel();
         p.setLayout(new BoxLayout(p, BoxLayout.Y_AXIS));
-        p.setBorder(BorderFactory.createTitledBorder("Navires disponibles"));
+        p.setBorder(BorderFactory.createTitledBorder("Outils de placement"));
+
         btnChangerOrientation = new JButton("Orientation : Horizontal");
         btnChangerOrientation.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnChangerOrientation.addActionListener(e -> {
@@ -120,63 +136,120 @@ public class EcranPlacement extends JPanel implements Observateur {
         });
         p.add(btnChangerOrientation);
         p.add(Box.createVerticalStrut(10));
+
+        // -- NAVIRES --
+        JLabel lblNav = new JLabel("--- NAVIRES ---");
+        lblNav.setAlignmentX(Component.CENTER_ALIGNMENT);
+        p.add(lblNav);
+        p.add(Box.createVerticalStrut(5));
+
         boutonsNavires = new HashMap<>();
+        Font emojiFont = getEmojiFont(); // On récupère la police compatible
+
         for (TypeNavire type : TypeNavire.values()) {
             if (naviresRestants.get(type) > 0) {
                 JButton b = new JButton(getTexteBouton(type));
+                b.setFont(emojiFont); // Application de la police
                 b.setAlignmentX(Component.CENTER_ALIGNMENT);
-                b.setMaximumSize(new Dimension(220, 30));
+                b.setMaximumSize(new Dimension(250, 30)); // Largeur fixe pour l'esthétique
                 b.addActionListener(e -> selectionnerNavire(type));
                 boutonsNavires.put(type, b);
                 p.add(b);
                 p.add(Box.createVerticalStrut(5));
             }
         }
+
+        p.add(Box.createVerticalStrut(15));
+
+        // -- PIÈGES --
+        JLabel lblPieges = new JLabel("--- PIÈGES SPÉCIAUX ---");
+        lblPieges.setAlignmentX(Component.CENTER_ALIGNMENT);
+        p.add(lblPieges);
+        p.add(Box.createVerticalStrut(5));
+
+        boutonsPieges = new HashMap<>();
+
+        JButton btnTrouNoir = new JButton(EMOJI_TROU_NOIR + " Trou Noir (" + piegesRestants.get("TrouNoir") + ")");
+        btnTrouNoir.setFont(emojiFont); // Application de la police
+        btnTrouNoir.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnTrouNoir.setMaximumSize(new Dimension(250, 30));
+        btnTrouNoir.addActionListener(e -> selectionnerPiege("TrouNoir"));
+        boutonsPieges.put("TrouNoir", btnTrouNoir);
+        p.add(btnTrouNoir);
+        p.add(Box.createVerticalStrut(5));
+
+        JButton btnTornade = new JButton(EMOJI_TORNADE + " Tornade (" + piegesRestants.get("Tornade") + ")");
+        btnTornade.setFont(emojiFont); // Application de la police
+        btnTornade.setAlignmentX(Component.CENTER_ALIGNMENT);
+        btnTornade.setMaximumSize(new Dimension(250, 30));
+        btnTornade.addActionListener(e -> selectionnerPiege("Tornade"));
+        boutonsPieges.put("Tornade", btnTornade);
+        p.add(btnTornade);
+
         return p;
     }
 
     private JPanel creerPanelAleatoire() {
         JPanel p = new JPanel(new GridBagLayout());
-        p.setBorder(BorderFactory.createTitledBorder("Génération"));
-        btnPlacementAleatoire = new JButton("<html><center>🎲 Générer<br>aléatoirement</center></html>");
-        btnPlacementAleatoire.setPreferredSize(new Dimension(150, 80));
-        btnPlacementAleatoire.addActionListener(e -> {
-            if (listener != null) listener.onPlacementAleatoire();
-        });
+        p.setBorder(BorderFactory.createTitledBorder("Génération Automatique"));
+
+        btnPlacementAleatoire = new JButton("🎲 Générer Flotte & Pièges");
+        btnPlacementAleatoire.setFont(getEmojiFont());
+        btnPlacementAleatoire.setPreferredSize(new Dimension(200, 50));
+        btnPlacementAleatoire.addActionListener(e -> { if(listener!=null) listener.onPlacementAleatoire(); });
+
         p.add(btnPlacementAleatoire);
         return p;
     }
 
+    // ... (Le reste des méthodes logiques ne change pas, mais je remets les Helpers importants) ...
+
     private void basculerMode(boolean modeManuel) {
-        if (listener != null) listener.onReinitialiser();
+        if(listener!=null) listener.onReinitialiser();
         btnValider.setEnabled(false);
-        if (modeManuel) {
+        if(modeManuel) {
             reinitialiserEtatManuel();
             cardLayout.show(panelDroit, CARD_MANUEL);
-            lblInfo.setText("Placez vos navires manuellement.");
+            lblInfo.setText("Mode Manuel : Placez vos navires et pièges.");
         } else {
             vueGrilleJoueur.clearPreview();
             cardLayout.show(panelDroit, CARD_ALEATOIRE);
-            lblInfo.setText("Cliquez sur le dé pour générer votre flotte.");
+            lblInfo.setText("Mode Aléatoire : Laissez l'IA décider.");
         }
     }
 
     private void selectionnerNavire(TypeNavire type) {
         if (naviresRestants.get(type) > 0) {
             navireSelectionne = type;
-            lblInfo.setText("Placement : " + type.name() + " (" + type.getTaille() + " cases)");
-            if (boutonsNavires.values() != null) boutonsNavires.values().forEach(b -> b.setBackground(null));
-            if (boutonsNavires.get(type) != null) boutonsNavires.get(type).setBackground(Color.CYAN);
+            piegeSelectionne = null;
+            lblInfo.setText("Placement Navire : " + type);
+            resetBoutonsCouleurs();
+            if(boutonsNavires.get(type)!=null) boutonsNavires.get(type).setBackground(Color.CYAN);
             mettreAJourPreview();
         }
     }
 
-    private void mettreAJourPreview() {
-        if (navireSelectionne != null) {
-            vueGrilleJoueur.setPreview(navireSelectionne.getTaille(), orientationVerticale);
-        } else {
-            vueGrilleJoueur.clearPreview();
+    private void selectionnerPiege(String type) {
+        if (piegesRestants.get(type) > 0) {
+            piegeSelectionne = type;
+            navireSelectionne = null;
+            lblInfo.setText("Placement Piège : " + type);
+            resetBoutonsCouleurs();
+            if(boutonsPieges.get(type)!=null) boutonsPieges.get(type).setBackground(Color.ORANGE);
+            // On active la preview taille 1 pour le piège
+            vueGrilleJoueur.setPreview(1, false);
         }
+    }
+
+    private void resetBoutonsCouleurs() {
+        if(boutonsNavires!=null) boutonsNavires.values().forEach(b -> b.setBackground(null));
+        if(boutonsPieges!=null) boutonsPieges.values().forEach(b -> b.setBackground(null));
+    }
+
+    private void mettreAJourPreview() {
+        if (navireSelectionne != null) vueGrilleJoueur.setPreview(navireSelectionne.getTaille(), orientationVerticale);
+        else if (piegeSelectionne != null) vueGrilleJoueur.setPreview(1, false);
+        else vueGrilleJoueur.clearPreview();
     }
 
     public void navirePlaceAvecSucces(TypeNavire type) {
@@ -195,25 +268,38 @@ public class EcranPlacement extends JPanel implements Observateur {
         verifierSiComplet();
     }
 
-    public void placementEchoue(String raison) {
-        JOptionPane.showMessageDialog(this, raison, "Erreur Placement", JOptionPane.WARNING_MESSAGE);
+    public void piegePlaceAvecSucces(String type) {
+        int reste = piegesRestants.get(type) - 1;
+        piegesRestants.put(type, reste);
+        JButton btn = boutonsPieges.get(type);
+        if (btn != null) {
+            String emoji = type.equals("TrouNoir") ? EMOJI_TROU_NOIR : EMOJI_TORNADE;
+            btn.setText(emoji + " " + type + " (" + reste + ")");
+            if (reste <= 0) {
+                btn.setEnabled(false);
+                btn.setBackground(Color.LIGHT_GRAY);
+                piegeSelectionne = null;
+                vueGrilleJoueur.clearPreview(); // Enlever la preview
+            }
+        }
     }
 
-    public void tousNaviresPlaces() {
-        btnValider.setEnabled(true);
-        lblInfo.setText("Flotte prête ! Cliquez sur Valider.");
-    }
+    public void placementEchoue(String raison) { JOptionPane.showMessageDialog(this, raison, "Erreur", JOptionPane.WARNING_MESSAGE); }
+    public void tousNaviresPlaces() { btnValider.setEnabled(true); lblInfo.setText("Prêt !"); }
 
     private void verifierSiComplet() {
-        boolean complet = naviresRestants.values().stream().allMatch(i -> i == 0);
-        btnValider.setEnabled(complet);
-        if (complet) lblInfo.setText("Flotte complète ! Cliquez sur Valider.");
+        boolean naviresOk = naviresRestants.values().stream().allMatch(i -> i == 0);
+        btnValider.setEnabled(naviresOk);
+        if(naviresOk) lblInfo.setText("Flotte prête ! Vous pouvez valider.");
     }
 
     private void reinitialiserEtatManuel() {
         initialiserNaviresRestants();
+        initialiserPiegesRestants();
         navireSelectionne = null;
+        piegeSelectionne = null;
         vueGrilleJoueur.clearPreview();
+
         if (boutonsNavires != null) {
             for (TypeNavire t : boutonsNavires.keySet()) {
                 JButton b = boutonsNavires.get(t);
@@ -222,26 +308,47 @@ public class EcranPlacement extends JPanel implements Observateur {
                 b.setText(getTexteBouton(t));
             }
         }
+        if (boutonsPieges != null) {
+            for (String p : boutonsPieges.keySet()) {
+                JButton b = boutonsPieges.get(p);
+                b.setEnabled(true);
+                b.setBackground(null);
+                String emoji = p.equals("TrouNoir") ? EMOJI_TROU_NOIR : EMOJI_TORNADE;
+                b.setText(emoji + " " + p + " (1)");
+            }
+        }
     }
 
     private void initialiserNaviresRestants() {
         naviresRestants = new HashMap<>();
-        for (TypeNavire type : TypeNavire.values()) {
-            naviresRestants.put(type, config.getNbNavire(type));
+        for (TypeNavire type : TypeNavire.values()) naviresRestants.put(type, config.getNbNavire(type));
+    }
+
+    private void initialiserPiegesRestants() {
+        piegesRestants = new HashMap<>();
+        piegesRestants.put("TrouNoir", 1);
+        piegesRestants.put("Tornade", 1);
+    }
+
+    /**
+     * Méthode cruciale pour afficher les émojis correctement sur tous les systèmes.
+     */
+    private Font getEmojiFont() {
+        String[] fontNames = {"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Dialog"};
+        for (String fontName : fontNames) {
+            Font f = new Font(fontName, Font.PLAIN, 12);
+            if (f.canDisplay(0x1F680)) return f; // Test sur un emoji complexe
         }
+        return new Font("SansSerif", Font.PLAIN, 12);
     }
 
     private String getTexteBouton(TypeNavire t) { return t.name() + " (" + naviresRestants.get(t) + ")"; }
+
     public void setPlacementListener(PlacementListener l) { this.listener = l; }
     public void setGrille(Grille g) { this.grilleJoueur = g; this.vueGrilleJoueur.setGrille(g); }
 
     @Override public void miseAJourGrilles() { vueGrilleJoueur.repaint(); }
     @Override public void miseAJourMessage(String m) {}
     @Override public void finDePartie(String m, boolean g) {}
-
-    // --- CORRECTION : Mise à jour de la signature ---
-    @Override
-    public void miseAJourStats(int t, int j, int o, int m, int b, int s, boolean su) {
-        // Rien à faire ici
-    }
+    @Override public void miseAJourStats(int t, int j, int o, int m, int b, int s, boolean su) {}
 }

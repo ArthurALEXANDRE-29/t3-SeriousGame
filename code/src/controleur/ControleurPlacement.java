@@ -17,7 +17,7 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
     private Grille grille;
     private EcranPlacement vue;
     private FenetrePrincipale fenetre;
-    private ConfigurationJeu config; // La configuration stockée
+    private ConfigurationJeu config;
     private Runnable onPlacementValide;
 
     public ControleurPlacement(Joueur joueur, EcranPlacement vue, FenetrePrincipale fenetre, ConfigurationJeu config) {
@@ -33,8 +33,6 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
     @Override
     public void onPlacerNavire(int x, int y, TypeNavire type, boolean vertical) {
         Coordonnee debut = new Coordonnee(x, y);
-        // On crée une instance temporaire juste pour le placement
-        // (La vraie gestion est faite par Joueur/Grille)
         modele.navire.Navire n = fabriqueNavire(type);
 
         if (grille.placerNavire(n, debut, vertical)) {
@@ -42,7 +40,7 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
             vue.navirePlaceAvecSucces(type);
             vue.miseAJourGrilles();
         } else {
-            vue.placementEchoue("Impossible de placer le navire ici (chevauchement ou hors grille).");
+            vue.placementEchoue("Impossible de placer le navire ici (chevauchement ?).");
         }
     }
 
@@ -53,30 +51,26 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
         if (typePiege.equals("TrouNoir")) p = new TrouNoir(c);
         else if (typePiege.equals("Tornade")) p = new Tornade(c);
 
+        // Tente de placer le piège
         if (grille.placerPiege(p, c)) {
+            vue.piegePlaceAvecSucces(typePiege);
             vue.miseAJourGrilles();
-            // Note: Il faudrait ajouter une gestion du stock de pièges dans la vue si nécessaire
         } else {
-            vue.placementEchoue("Impossible de placer le piège ici.");
+            vue.placementEchoue("Impossible de placer le piège ici (déjà occupé ?).");
         }
     }
 
     @Override
     public void onPlacementAleatoire() {
-        // --- CORRECTION ICI ---
-        // On passe la config pour respecter le nombre de bateaux choisis
         joueur.placerFlotteAleatoire(config);
-
-        // On vide la liste visuelle car tout est placé
-        vue.tousNaviresPlaces();
+        joueur.placerPiegesAleatoire(); // On place aussi les pièges aléatoirement
+        vue.tousNaviresPlaces(); // Active le bouton valider
         vue.miseAJourGrilles();
     }
 
     @Override
     public void onValiderPlacement() {
-        if (onPlacementValide != null) {
-            onPlacementValide.run();
-        }
+        if (onPlacementValide != null) onPlacementValide.run();
     }
 
     @Override

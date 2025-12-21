@@ -3,7 +3,7 @@ package vue;
 import javax.swing.*;
 import java.awt.*;
 import modele.jeu.Grille;
-import modele.jeu.ConfigurationJeu; // IMPORTER
+import modele.jeu.ConfigurationJeu;
 
 public class FenetrePrincipale extends JFrame {
 
@@ -22,7 +22,8 @@ public class FenetrePrincipale extends JFrame {
 
     public FenetrePrincipale() {
         this.setTitle("Bataille Navale - Projet A31");
-        this.setSize(900, 700);
+        // CORRECTION : Fenêtre plus large pour accommoder l'historique sans écraser les grilles
+        this.setSize(1150, 750);
         this.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         this.setLocationRelativeTo(null);
 
@@ -39,9 +40,6 @@ public class FenetrePrincipale extends JFrame {
         afficherEcran(ECRAN_CONFIGURATION);
     }
 
-    /**
-     * MODIFICATION D2 : Initialise l'écran de placement avec la grille ET la config
-     */
     public void initialiserEcranPlacement(Grille grilleJoueur, ConfigurationJeu config) {
         this.ecranPlacement = new EcranPlacement(grilleJoueur, config);
         conteneurPrincipal.add(ecranPlacement, ECRAN_PLACEMENT);
