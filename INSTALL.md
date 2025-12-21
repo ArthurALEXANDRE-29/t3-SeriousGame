@@ -1,73 +1,78 @@
-# Installation et lancement - Bataille Navale
+# Installation - Bataille Navale
+
+Guide d'installation simple pour compiler et lancer le jeu.
 
 ## Prérequis
 
-- **Java JDK 17** ou supérieur
-- **IDE** :  IntelliJ IDEA (recommandé) ou Eclipse
+**Java Development Kit (JDK) 17 ou supérieur**
 
-## Compilation
+- Téléchargement : https://adoptium.net/
+- Vérification : ouvrez un terminal et tapez `java -version`
 
-### Avec IntelliJ IDEA
+---
 
-1. Ouvrir le projet dans IntelliJ
-2. Aller dans `File > Project Structure > Project`
-3. Vérifier que le SDK est configuré (Java 17+)
-4. Cliquer sur `Build > Build Project`
+## Installation
 
-### En ligne de commande
-
+### Linux
 ```bash
-cd code/src
-javac -d ../out controleur/MainGUI.java
+# 1. Cloner le projet
+git clone https://github.com/cestlelheure/Bataille-Navale.git
+cd Bataille-Navale
+
+# 2. Rendre le script exécutable
+chmod +x build.sh
+
+# 3. Compiler
+./build.sh
+
+# 4. Jouer
+java -jar BatailleNavale.jar
 ```
 
-## Lancement
+### Windows
 
-### Avec IntelliJ IDEA
+1. **Cloner ou télécharger** le projet depuis GitHub
+2. **Ouvrir** le dossier `Bataille-Navale`
+3. **Double-cliquer** sur `build.bat`
+4. **Double-cliquer** sur `BatailleNavale.jar` pour jouer
 
-1. Ouvrir la classe `controleur/MainGUI.java`
-2. Cliquer sur le bouton ▶️ (Run) à côté de la méthode `main`
+---
 
-### En ligne de commande
+## Lancement rapide
 
+Une fois le JAR créé :
 ```bash
-cd code/out
-java controleur.MainGUI
+java -jar BatailleNavale.jar
 ```
+
+Ou double-cliquez simplement sur `BatailleNavale.jar`
+
+---
+
 
 ## Structure du projet
-
 ```
-code/
-├── src/
-│   ├── controleur/     # Contrôleurs MVC
-│   │   ├── MainGUI. java
-│   │   └── ControleurJeu.java
-│   ├── modele/         # Modèle MVC
-│   │   ├── jeu/        # Logique de jeu
-│   │   ├── joueur/     # Joueur et inventaire
-│   │   ├── navire/     # Types de navires
-│   │   ├── arme/       # Armes (Missile, Bombe, Sonar)
-│   │   └── piege/      # Pièges (TrouNoir, Tornade)
-│   └── vue/            # Vue MVC (Swing)
-│       ├── FenetrePrincipale. java
-│       ├── EcranConfiguration.java
-│       ├── EcranJeu.java
-│       └── EcranFinPartie.java
-└── UML/                # Diagrammes PlantUML
+Bataille-Navale/
+├── code/                    # Code source Java
+│   ├── model/              # Logique métier
+│   ├── view/               # Interface graphique
+│   └── controller/         # Contrôleurs
+├── img/                    # Images du jeu
+├── bin/                    # Fichiers compilés (généré)
+├── build.sh                # Script compilation Linux
+├── build.bat               # Script compilation Windows
+├── BatailleNavale.jar      # JAR exécutable (généré)
+├── README.md
+└── INSTALL.md
 ```
 
-## Fonctionnalités implémentées
+---
 
-- ✅ Grille paramétrable (6x6 à 10x10)
-- ✅ 5 types de navires
-- ✅ Placement aléatoire des bateaux
-- ✅ Armes :  Missile, Bombe, Sonar
-- ✅ Pièges :  Trou Noir, Tornade
-- ✅ Détection de fin de partie
-- ✅ Possibilité de rejouer
+## Contributeurs
 
-## Auteurs
+- Arthur ALEXANDRE
+- Andy PHAN
 
-- ALEXANDRE Arthur (@a.alexandre )
-- PHAN Andy (@andy.phan)
+## Licence
+
+Projet académique - Université de Strasbourg
