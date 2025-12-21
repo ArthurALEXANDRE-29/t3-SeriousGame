@@ -27,7 +27,7 @@ public class ControleurJeu {
      * @param fenetre La fenêtre principale
      */
     public ControleurJeu(Partie partie, EcranJeu vue, FenetrePrincipale fenetre) {
-        this. partie = partie;
+        this.partie = partie;
         this.vue = vue;
         this.fenetre = fenetre;
         this.armeSelectionnee = TypeArme.MISSILE;
