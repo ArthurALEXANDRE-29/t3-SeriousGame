@@ -4,7 +4,6 @@ import modele.Observateur;
 import modele.arme.TypeArme;
 import modele.jeu.Grille;
 import javax.swing.*;
-import javax.swing.border.Border;
 import java.awt.*;
 
 public class EcranJeu implements Observateur {
@@ -12,27 +11,21 @@ public class EcranJeu implements Observateur {
     private JPanel mainPanel;
     private JLabel lblMessage;
     private JTextArea zoneHistorique;
-
     private JButton btnMissile, btnBombe, btnSonar;
-    private PanneauGrille vueGrilleJoueur;
-    private PanneauGrille vueGrilleAdversaire;
+    private PanneauGrille vueGrilleJoueur, vueGrilleAdversaire;
 
-    // Composants Form IntelliJ
-    private JPanel conteneurGrilleJoueur;
-    private JPanel conteneurGrilleAdversaire;
-    private JPanel conteneurGrilles;
+    // Composants liés au form IntelliJ (compatibilité)
+    private JPanel conteneurGrilleJoueur, conteneurGrilleAdversaire, conteneurGrilles;
 
-    // Codes Unicode
-    private static final String EMOJI_FUSEE = "\uD83D\uDE80";
-    private static final String EMOJI_BOMBE = "\uD83D\uDCA3";
-    private static final String EMOJI_SONAR = "\uD83D\uDCE1";
+    // Emojis
+    private static final String EMOJI_FUSEE = "\uD83D\uDE80"; // 🚀
+    private static final String EMOJI_BOMBE = "\uD83D\uDCA3"; // 💣
+    private static final String EMOJI_SONAR = "\uD83D\uDCE1"; // 📡
+    private static final String EMOJI_TORNADE = "\uD83C\uDF2A"; // 🌪️
 
     public EcranJeu(Grille gJoueur, Grille gAdversaire) {
-        if (mainPanel == null) {
-            creerInterfaceProgrammatiquement(gJoueur, gAdversaire);
-        } else {
-            initialiserDepuisForm(gJoueur, gAdversaire);
-        }
+        if (mainPanel == null) creerInterfaceProgrammatiquement(gJoueur, gAdversaire);
+        else initialiserDepuisForm(gJoueur, gAdversaire);
     }
 
     private void initialiserDepuisForm(Grille gJoueur, Grille gAdversaire) {
@@ -47,7 +40,7 @@ public class EcranJeu implements Observateur {
             conteneurGrilleAdversaire.setLayout(new BorderLayout());
             conteneurGrilleAdversaire.add(vueGrilleAdversaire, BorderLayout.CENTER);
         }
-
+        // Ajout historique à droite
         mainPanel.add(creerComposantHistorique(), BorderLayout.EAST);
         ajouterPanelBoutons();
     }
@@ -82,15 +75,20 @@ public class EcranJeu implements Observateur {
     }
 
     private JScrollPane creerComposantHistorique() {
-        zoneHistorique = new JTextArea(15, 25);
+        zoneHistorique = new JTextArea(20, 20); // Taille en colonnes/lignes
         zoneHistorique.setEditable(false);
-        zoneHistorique.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 12));
+        // Police pour historique
+        zoneHistorique.setFont(new Font("Monospaced", Font.PLAIN, 12));
         zoneHistorique.setLineWrap(true);
         zoneHistorique.setWrapStyleWord(true);
         zoneHistorique.setText("--- Historique ---\n");
 
         JScrollPane scroll = new JScrollPane(zoneHistorique);
         scroll.setBorder(BorderFactory.createTitledBorder("Historique"));
+
+        // CORRECTION 1 : Fixer une taille fixe pour éviter que ça pousse la grille
+        scroll.setPreferredSize(new Dimension(280, 0));
+
         return scroll;
     }
 
@@ -101,12 +99,13 @@ public class EcranJeu implements Observateur {
         btnBombe = new JButton(EMOJI_BOMBE + " Bombe");
         btnSonar = new JButton(EMOJI_SONAR + " Sonar");
 
+        // Application de la police Emoji
         Font emojiFont = getEmojiFont();
         btnMissile.setFont(emojiFont);
         btnBombe.setFont(emojiFont);
         btnSonar.setFont(emojiFont);
 
-        Dimension dimBtn = new Dimension(160, 45);
+        Dimension dimBtn = new Dimension(170, 50);
         btnMissile.setPreferredSize(dimBtn);
         btnBombe.setPreferredSize(dimBtn);
         btnSonar.setPreferredSize(dimBtn);
@@ -116,51 +115,51 @@ public class EcranJeu implements Observateur {
         panelBoutons.add(btnSonar);
 
         if (mainPanel != null) {
-            if (mainPanel.getLayout() instanceof BorderLayout) {
-                mainPanel.add(panelBoutons, BorderLayout.SOUTH);
-            } else {
-                mainPanel.add(panelBoutons);
-            }
+            if (mainPanel.getLayout() instanceof BorderLayout) mainPanel.add(panelBoutons, BorderLayout.SOUTH);
+            else mainPanel.add(panelBoutons);
         }
 
-        // Sélection par défaut visuelle
+        // Sélection par défaut
         selectionnerArmeUI(TypeArme.MISSILE);
     }
 
-    /**
-     * NOUVEAU : Met en évidence l'arme sélectionnée avec une bordure et couleur.
-     */
     public void selectionnerArmeUI(TypeArme type) {
-        // Reset styles
         resetButtonStyle(btnMissile);
         resetButtonStyle(btnBombe);
         resetButtonStyle(btnSonar);
 
-        // Highlight active
         JButton active = null;
         switch (type) {
             case MISSILE: active = btnMissile; break;
             case BOMBE: active = btnBombe; break;
             case SONAR: active = btnSonar; break;
         }
-
-        if (active != null) {
+        // On ne met en rouge que si le bouton est activé
+        if (active != null && active.isEnabled()) {
             active.setBorder(BorderFactory.createLineBorder(Color.RED, 3));
-            active.setBackground(new Color(220, 230, 255)); // Bleu très clair
+            active.setBackground(new Color(220, 230, 255));
         }
     }
 
     private void resetButtonStyle(JButton btn) {
         if (btn == null) return;
-        btn.setBorder(UIManager.getBorder("Button.border")); // Bordure par défaut
-        btn.setBackground(null); // Couleur par défaut
+        btn.setBorder(UIManager.getBorder("Button.border"));
+        btn.setBackground(null);
     }
 
+    /**
+     * Tente de trouver une police compatible Emoji sur Windows/Mac
+     */
     private Font getEmojiFont() {
-        String[] fontNames = {"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Dialog"};
+        // Liste de polices connues pour supporter les emojis
+        String[] fontNames = {"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Symbola", "Dialog"};
+
         for (String fontName : fontNames) {
             Font f = new Font(fontName, Font.PLAIN, 14);
-            if (f.canDisplay(0x1F680)) return f;
+            // Vérifie si la police peut afficher la fusée (code point 0x1F680)
+            if (f.canDisplay(0x1F680)) {
+                return f;
+            }
         }
         return new Font("SansSerif", Font.PLAIN, 14);
     }
@@ -176,34 +175,36 @@ public class EcranJeu implements Observateur {
         if (lblMessage != null) lblMessage.setText(nouveauMessage);
         if (zoneHistorique != null) {
             zoneHistorique.append("> " + nouveauMessage + "\n");
+            // Scroll auto en bas
             zoneHistorique.setCaretPosition(zoneHistorique.getDocument().getLength());
         }
     }
 
-    /**
-     * MODIFICATION : Utilise sonarUtilisable pour activer/désactiver le bouton
-     */
     @Override
-    public void miseAJourStats(int tour, int tirsJoueurEau, int tirsOrdiEau, int malusTornade, int stockBombe, int stockSonar, boolean sonarUtilisable) {
+    public void miseAJourStats(int tour, int j, int o, int m, int stockBombe, int stockSonar, boolean sonarUtilisable) {
+        // CORRECTION 2 : Affichage immédiat des munitions
         if (btnBombe != null) {
             btnBombe.setText(EMOJI_BOMBE + " Bombe (" + stockBombe + ")");
             btnBombe.setEnabled(stockBombe > 0);
         }
 
         if (btnSonar != null) {
-            btnSonar.setText(EMOJI_SONAR + " Sonar (" + stockSonar + ")");
-            // Le sonar est actif SI il reste des munitions ET si le sous-marin est vivant
-            boolean actif = (stockSonar > 0) && sonarUtilisable;
-            btnSonar.setEnabled(actif);
-
-            // Tooltip explicatif si désactivé
             if (!sonarUtilisable) {
+                // CORRECTION 4 : Si pas de sous-marin, on affiche (0) ou (HS) pour ne pas tromper le joueur
+                btnSonar.setText(EMOJI_SONAR + " Sonar (HS)");
+                btnSonar.setEnabled(false);
                 btnSonar.setToolTipText("Nécessite un Sous-Marin vivant !");
-            } else if (stockSonar == 0) {
-                btnSonar.setToolTipText("Plus de munitions");
+                resetButtonStyle(btnSonar); // Enlève le cadre rouge si c'était sélectionné
             } else {
-                btnSonar.setToolTipText("Détecte les navires dans une zone");
+                btnSonar.setText(EMOJI_SONAR + " Sonar (" + stockSonar + ")");
+                btnSonar.setEnabled(stockSonar > 0);
+                if (stockSonar == 0) btnSonar.setToolTipText("Plus de munitions");
+                else btnSonar.setToolTipText("Détecte les navires dans une zone");
             }
+        }
+
+        if (m > 0 && lblMessage != null) {
+            lblMessage.setText(EMOJI_TORNADE + " MALUS ACTIF (" + m + " tours) " + EMOJI_TORNADE);
         }
     }
 

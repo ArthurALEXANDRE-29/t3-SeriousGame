@@ -37,6 +37,15 @@ public class Partie {
         if (!observateurs.contains(o)) observateurs.add(o);
     }
 
+    // --- NOUVELLE MÉTHODE ---
+    // Permet au contrôleur de demander une mise à jour immédiate de l'interface
+    // (Utile au démarrage pour afficher les munitions avant le premier tir)
+    public void forcerMiseAJourVues() {
+        notifierGrilles();
+        notifierStats();
+        if (messageInfo != null) notifierMessage(messageInfo);
+    }
+
     private void notifierGrilles() { for (Observateur o : observateurs) o.miseAJourGrilles(); }
 
     private void notifierMessage(String msg) {
@@ -47,8 +56,6 @@ public class Partie {
     private void notifierStats() {
         int stockBombe = joueurHumain.getStock(TypeArme.BOMBE);
         int stockSonar = joueurHumain.getStock(TypeArme.SONAR);
-
-        // --- CORRECTION : Vérifie si le joueur a un sous-marin vivant ---
         boolean sonarUtilisable = joueurHumain.aSousMarinVivant();
 
         for (Observateur o : observateurs) {
@@ -59,9 +66,7 @@ public class Partie {
     private void notifierFin(String msg, boolean gagne) { for (Observateur o : observateurs) o.finDePartie(msg, gagne); }
 
     public void demarrerPartie() {
-        if (joueurHumain.getNavires().isEmpty()) {
-            joueurHumain.placerFlotteAleatoire(config);
-        }
+        if (joueurHumain.getNavires().isEmpty()) joueurHumain.placerFlotteAleatoire(config);
         ordi.placerFlotteAleatoire(config);
         joueurHumain.placerPiegesAleatoire();
         ordi.placerPiegesAleatoire();
@@ -70,8 +75,12 @@ public class Partie {
         enCours = true;
         numeroTour = 1;
 
+        // Initialisation des messages
+        messageInfo = "La partie commence ! À vous de jouer.";
+
+        // Note : notifier ici ne suffit pas toujours car la vue n'est peut-être pas encore abonnée
         notifierGrilles();
-        notifierMessage("La partie commence ! À vous de jouer.");
+        notifierMessage(messageInfo);
         notifierStats();
     }
 
@@ -97,9 +106,8 @@ public class Partie {
             return;
         }
 
-        // Vérification Sonar (redondante avec l'UI mais sécurité côté modèle)
         if (armeSelectionnee == TypeArme.SONAR && !attaquant.aSousMarinVivant()) {
-            notifierMessage("Impossible : Sous-marin détruit ou absent !");
+            notifierMessage("Impossible : Sous-marin détruit !");
             return;
         }
 
@@ -140,7 +148,6 @@ public class Partie {
         joueurCourant = joueurHumain;
         numeroTour++;
         notifierStats();
-
         if (joueurHumain.aPerdu()) {
             enCours = false;
             notifierFin("DÉFAITE... L'ordinateur a gagné.", false);
@@ -172,4 +179,5 @@ public class Partie {
     public int getNumeroTour() { return numeroTour; }
     public int getTirsJoueurDansEau() { return tirsJoueurDansEau; }
     public int getTirsOrdiDansEau() { return tirsOrdiDansEau; }
+    public ConfigurationJeu getConfig() { return config; }
 }

@@ -30,7 +30,6 @@ public class MainGUI {
     }
 
     private static void allerVersPlacement() {
-        // 1. Récupération des paramètres de l'IHM
         EcranConfiguration ecranConfig = fenetre.getEcranConfiguration();
         int taille = 10;
         boolean modeIle = false;
@@ -42,31 +41,26 @@ public class MainGUI {
             modeIle = ecranConfig.isModeIle();
 
             config = new ConfigurationJeu(taille, modeIle);
-
-            // Remplissage D2 (Nombres de navires)
             config.setNbNavire(TypeNavire.PORTE_AVION, ecranConfig.getNbPorteAvion());
             config.setNbNavire(TypeNavire.CROISEUR, ecranConfig.getNbCroiseur());
             config.setNbNavire(TypeNavire.CONTRE_TORPILLEUR, ecranConfig.getNbContreTorpilleur());
             config.setNbNavire(TypeNavire.SOUS_MARIN, ecranConfig.getNbSousMarin());
             config.setNbNavire(TypeNavire.TORPILLEUR, ecranConfig.getNbTorpilleur());
         } else {
-            config = new ConfigurationJeu(10, false); // Défaut
+            config = new ConfigurationJeu(10, false);
         }
 
-        // 2. Création de la Partie
         partie = new Partie(config);
         partie.getJoueurHumain().getGrille().reinitialiser();
         partie.getJoueurHumain().viderNavires();
 
-        // 3. Initialisation Vue Placement
         fenetre.initialiserEcranPlacement(partie.getJoueurHumain().getGrille(), config);
 
-        // 4. Création du Contrôleur (CORRECTION ICI : Ajout de config)
         controleurPlacement = new ControleurPlacement(
                 partie.getJoueurHumain(),
                 fenetre.getEcranPlacement(),
                 fenetre,
-                config // <--- L'argument manquant était ici
+                config
         );
 
         controleurPlacement.setOnPlacementValide(() -> lancerPartie());
@@ -78,16 +72,22 @@ public class MainGUI {
             partie = new Partie(new ConfigurationJeu(10, false));
         }
 
+        // 1. Démarre la logique (placement IA, etc.)
         partie.demarrerPartie();
 
+        // 2. Initialise l'interface
         fenetre.initialiserEcranJeu(
                 partie.getJoueurHumain().getGrille(),
                 partie.getOrdi().getGrille()
         );
 
+        // 3. Connecte le contrôleur et l'observateur
         if (fenetre.getEcranJeu() != null) {
             partie.abonner(fenetre.getEcranJeu());
             controleurJeu = new ControleurJeu(partie, fenetre.getEcranJeu(), fenetre);
+
+            // CORRECTION 3 : Force l'affichage des munitions MAINTENANT que la vue est connectée
+            partie.forcerMiseAJourVues();
         }
 
         configurerBoutonsFinPartie();
