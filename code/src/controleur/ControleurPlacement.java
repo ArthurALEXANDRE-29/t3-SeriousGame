@@ -1,9 +1,13 @@
 package controleur;
 
 import modele.Coordonnee;
+import modele.jeu.ConfigurationJeu;
 import modele.jeu.Grille;
 import modele.joueur.Joueur;
-import modele.navire.*;
+import modele.navire.TypeNavire;
+import modele.piege.Piege;
+import modele.piege.Tornade;
+import modele.piege.TrouNoir;
 import vue.EcranPlacement;
 import vue.FenetrePrincipale;
 
@@ -13,68 +17,58 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
     private Grille grille;
     private EcranPlacement vue;
     private FenetrePrincipale fenetre;
+    private ConfigurationJeu config; // La configuration stockée
     private Runnable onPlacementValide;
 
-    public ControleurPlacement(Joueur joueur, EcranPlacement vue, FenetrePrincipale fenetre) {
+    public ControleurPlacement(Joueur joueur, EcranPlacement vue, FenetrePrincipale fenetre, ConfigurationJeu config) {
         this.joueur = joueur;
         this.grille = joueur.getGrille();
         this.vue = vue;
         this.fenetre = fenetre;
+        this.config = config;
 
-        // C'est ici que l'on connecte le contrôleur à la vue !
         vue.setPlacementListener(this);
-    }
-
-    public void setOnPlacementValide(Runnable callback) {
-        this.onPlacementValide = callback;
     }
 
     @Override
     public void onPlacerNavire(int x, int y, TypeNavire type, boolean vertical) {
-        Coordonnee coord = new Coordonnee(x, y);
+        Coordonnee debut = new Coordonnee(x, y);
+        // On crée une instance temporaire juste pour le placement
+        // (La vraie gestion est faite par Joueur/Grille)
+        modele.navire.Navire n = fabriqueNavire(type);
 
-        // 1. Vérifier si placement possible
-        if (!grille.peutPlacer(type.getTaille(), coord, vertical)) {
-            vue.placementEchoue("Impossible de placer le navire ici !");
-            return;
-        }
-
-        // 2. Créer et placer le navire
-        Navire navire = creerNavire(type);
-        boolean succes = grille.placerNavire(navire, coord, vertical);
-
-        if (succes) {
-            navire.setPosition(coord, vertical);
-            joueur.ajouterNavire(navire);
-            // 3. Mettre à jour la vue
+        if (grille.placerNavire(n, debut, vertical)) {
+            joueur.ajouterNavire(n);
             vue.navirePlaceAvecSucces(type);
             vue.miseAJourGrilles();
+        } else {
+            vue.placementEchoue("Impossible de placer le navire ici (chevauchement ou hors grille).");
+        }
+    }
+
+    @Override
+    public void onPlacerPiege(int x, int y, String typePiege) {
+        Coordonnee c = new Coordonnee(x, y);
+        Piege p = null;
+        if (typePiege.equals("TrouNoir")) p = new TrouNoir(c);
+        else if (typePiege.equals("Tornade")) p = new Tornade(c);
+
+        if (grille.placerPiege(p, c)) {
+            vue.miseAJourGrilles();
+            // Note: Il faudrait ajouter une gestion du stock de pièges dans la vue si nécessaire
+        } else {
+            vue.placementEchoue("Impossible de placer le piège ici.");
         }
     }
 
     @Override
     public void onPlacementAleatoire() {
-        // 1. On vide tout d'abord pour éviter les doublons
-        onReinitialiser();
+        // --- CORRECTION ICI ---
+        // On passe la config pour respecter le nombre de bateaux choisis
+        joueur.placerFlotteAleatoire(config);
 
-        // 2. Placement des bateaux
-        joueur.placerFlotteAleatoire();
-
-        // 3. Placement des pièges (optionnel selon vos règles)
-        joueur.placerPiegesAleatoire();
-
-        // 4. Mettre à jour la vue et activer le bouton valider
-        vue.miseAJourGrilles();
+        // On vide la liste visuelle car tout est placé
         vue.tousNaviresPlaces();
-    }
-
-    @Override
-    public void onReinitialiser() {
-        // Vide la grille logique
-        grille.reinitialiser();
-        // Vide la liste des bateaux du joueur
-        joueur.viderNavires();
-        // Met à jour l'affichage
         vue.miseAJourGrilles();
     }
 
@@ -85,14 +79,25 @@ public class ControleurPlacement implements EcranPlacement.PlacementListener {
         }
     }
 
-    private Navire creerNavire(TypeNavire type) {
-        switch (type) {
-            case PORTE_AVION: return new PorteAvion();
-            case CROISEUR: return new Croiseur();
-            case CONTRE_TORPILLEUR: return new ContreTorpilleur();
-            case SOUS_MARIN: return new SousMarin();
-            case TORPILLEUR: return new Torpilleur();
-            default: throw new IllegalArgumentException("Type inconnu");
+    @Override
+    public void onReinitialiser() {
+        joueur.viderNavires();
+        grille.reinitialiser();
+        vue.miseAJourGrilles();
+    }
+
+    public void setOnPlacementValide(Runnable onPlacementValide) {
+        this.onPlacementValide = onPlacementValide;
+    }
+
+    private modele.navire.Navire fabriqueNavire(TypeNavire type) {
+        switch(type) {
+            case PORTE_AVION: return new modele.navire.PorteAvion();
+            case CROISEUR: return new modele.navire.Croiseur();
+            case CONTRE_TORPILLEUR: return new modele.navire.ContreTorpilleur();
+            case SOUS_MARIN: return new modele.navire.SousMarin();
+            case TORPILLEUR: return new modele.navire.Torpilleur();
+            default: return new modele.navire.Torpilleur();
         }
     }
 }

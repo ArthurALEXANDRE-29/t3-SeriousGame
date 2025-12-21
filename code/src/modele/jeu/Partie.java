@@ -16,18 +16,19 @@ public class Partie {
     private Joueur joueurCourant;
     private boolean enCours;
     private String messageInfo;
+    private ConfigurationJeu config;
 
-    // Stats et Malus
     private int numeroTour = 0;
     private int tirsJoueurDansEau = 0;
     private int tirsOrdiDansEau = 0;
     private int malusTornadeJoueur = 0;
     private int malusTornadeOrdi = 0;
 
-    public Partie(int tailleGrille) {
+    public Partie(ConfigurationJeu config) {
+        this.config = config;
         this.observateurs = new ArrayList<>();
-        this.joueurHumain = new Joueur("Joueur", tailleGrille);
-        this.ordi = new Joueur("Ordinateur", tailleGrille);
+        this.joueurHumain = new Joueur("Joueur", config.getTailleGrille());
+        this.ordi = new Joueur("Ordinateur", config.getTailleGrille());
         this.ordi.setStrategie(new StrategieIntelligente());
         this.enCours = false;
     }
@@ -36,9 +37,7 @@ public class Partie {
         if (!observateurs.contains(o)) observateurs.add(o);
     }
 
-    private void notifierGrilles() {
-        for (Observateur o : observateurs) o.miseAJourGrilles();
-    }
+    private void notifierGrilles() { for (Observateur o : observateurs) o.miseAJourGrilles(); }
 
     private void notifierMessage(String msg) {
         this.messageInfo = msg;
@@ -48,18 +47,22 @@ public class Partie {
     private void notifierStats() {
         int stockBombe = joueurHumain.getStock(TypeArme.BOMBE);
         int stockSonar = joueurHumain.getStock(TypeArme.SONAR);
+
+        // --- CORRECTION : Vérifie si le joueur a un sous-marin vivant ---
+        boolean sonarUtilisable = joueurHumain.aSousMarinVivant();
+
         for (Observateur o : observateurs) {
-            o.miseAJourStats(numeroTour, tirsJoueurDansEau, tirsOrdiDansEau, malusTornadeJoueur, stockBombe, stockSonar);
+            o.miseAJourStats(numeroTour, tirsJoueurDansEau, tirsOrdiDansEau, malusTornadeJoueur, stockBombe, stockSonar, sonarUtilisable);
         }
     }
 
-    private void notifierFin(String msg, boolean gagne) {
-        for (Observateur o : observateurs) o.finDePartie(msg, gagne);
-    }
+    private void notifierFin(String msg, boolean gagne) { for (Observateur o : observateurs) o.finDePartie(msg, gagne); }
 
     public void demarrerPartie() {
-        joueurHumain.placerFlotteAleatoire();
-        ordi.placerFlotteAleatoire();
+        if (joueurHumain.getNavires().isEmpty()) {
+            joueurHumain.placerFlotteAleatoire(config);
+        }
+        ordi.placerFlotteAleatoire(config);
         joueurHumain.placerPiegesAleatoire();
         ordi.placerPiegesAleatoire();
 
@@ -94,15 +97,16 @@ public class Partie {
             return;
         }
 
+        // Vérification Sonar (redondante avec l'UI mais sécurité côté modèle)
         if (armeSelectionnee == TypeArme.SONAR && !attaquant.aSousMarinVivant()) {
-            notifierMessage("Impossible : Sous-marin détruit !");
+            notifierMessage("Impossible : Sous-marin détruit ou absent !");
             return;
         }
 
         ResultatTir resultat = defenseur.subirTir(cibleReelle, arme);
 
         if (resultat == ResultatTir.DEJA_TOUCHE) {
-            notifierMessage("⚠️ Case déjà touchée ! Choisissez une autre cible.");
+            notifierMessage("⚠️ Case déjà touchée !");
             return;
         }
 
@@ -144,47 +148,27 @@ public class Partie {
     }
 
     private void jouerTourIA() {
-        // 1. L'IA réfléchit et choisit une cible
         Coordonnee c = ordi.choisirCible(joueurHumain.getGrille());
-
-        // Gestion Malus Tornade
         if (malusTornadeOrdi > 0) {
             int t = joueurHumain.getGrille().getTaille();
             c = new Coordonnee((c.getX()+5)%t, (c.getY()+5)%t);
             malusTornadeOrdi--;
         }
 
-        // 2. Tir
         modele.arme.Arme arme = ordi.selectionnerArme(TypeArme.MISSILE);
         ResultatTir res = joueurHumain.subirTir(c, arme);
 
-        // 3. Apprentissage (L'IA retient si elle a touché)
         ordi.retourTir(c, res);
         if (res == ResultatTir.PIEGE_TORNADE) malusTornadeOrdi = 3;
         if (res == ResultatTir.MANQUE) tirsOrdiDansEau++;
 
-        notifierMessage(messageInfo + " | IA joue en " + c + " (" + res + ")");
+        notifierMessage("IA joue en " + c + " (" + res + ")");
         notifierGrilles();
-    }
-
-    /**
-     * Démarre la partie sans replacer les navires du joueur humain
-     * (utilisé quand le joueur a placé ses navires manuellement)
-     */
-    public void demarrerPartieSansPlacement() {
-        joueurCourant = joueurHumain;
-        enCours = true;
-        numeroTour = 1;
-
-        notifierGrilles();
-        notifierMessage("La partie commence ! À vous de jouer.");
-        notifierStats();
     }
 
     public Joueur getJoueurHumain() { return joueurHumain; }
     public Joueur getOrdi() { return ordi; }
     public boolean estEnCours() { return enCours; }
-    public String getMessageInfo() { return messageInfo; }
     public int getNumeroTour() { return numeroTour; }
     public int getTirsJoueurDansEau() { return tirsJoueurDansEau; }
     public int getTirsOrdiDansEau() { return tirsOrdiDansEau; }

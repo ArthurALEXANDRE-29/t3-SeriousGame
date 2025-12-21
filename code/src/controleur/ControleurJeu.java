@@ -23,10 +23,13 @@ public class ControleurJeu {
     }
 
     private void initListeners() {
-        // 1. Écoute des Boutons d'Armes
+        // --- GESTION DES BOUTONS D'ARMES ---
+        // Ajout de l'appel à selectionnerArmeUI pour le visuel
+
         if (vue.getBtnMissile() != null) {
             vue.getBtnMissile().addActionListener(e -> {
                 armeSelectionnee = TypeArme.MISSILE;
+                vue.selectionnerArmeUI(TypeArme.MISSILE);
                 vue.setMessage("Arme : 🚀 Missile Standard");
             });
         }
@@ -34,6 +37,7 @@ public class ControleurJeu {
         if (vue.getBtnBombe() != null) {
             vue.getBtnBombe().addActionListener(e -> {
                 armeSelectionnee = TypeArme.BOMBE;
+                vue.selectionnerArmeUI(TypeArme.BOMBE);
                 vue.setMessage("Arme : 💣 Bombe (Zone)");
             });
         }
@@ -41,11 +45,12 @@ public class ControleurJeu {
         if (vue.getBtnSonar() != null) {
             vue.getBtnSonar().addActionListener(e -> {
                 armeSelectionnee = TypeArme.SONAR;
+                vue.selectionnerArmeUI(TypeArme.SONAR);
                 vue.setMessage("Arme : 📡 Sonar (Détection)");
             });
         }
 
-        // 2. Écoute du Clic sur la Grille Adverse
+        // Clic sur la grille
         if (vue.getVueGrilleAdversaire() != null) {
             vue.getVueGrilleAdversaire().setEcouteurClic((x, y) -> {
                 jouerCoup(x, y);
@@ -59,8 +64,16 @@ public class ControleurJeu {
             return;
         }
 
+        // Si on tente d'utiliser le Sonar alors qu'il est désactivé (clic triche ou bug)
+        // La partie.jouerCoup gère déjà ça, mais on peut être proactif
+        if (armeSelectionnee == TypeArme.SONAR && !partie.getJoueurHumain().aSousMarinVivant()) {
+            // Repli automatique sur missile si sonar devient impossible
+            armeSelectionnee = TypeArme.MISSILE;
+            vue.selectionnerArmeUI(TypeArme.MISSILE);
+            vue.setMessage("Sonar HS -> Retour au Missile");
+        }
+
         partie.jouerCoup(new Coordonnee(x, y), armeSelectionnee);
-        vue.setMessage(partie.getMessageInfo());
 
         if (!partie.estEnCours()) {
             afficherFinPartie();

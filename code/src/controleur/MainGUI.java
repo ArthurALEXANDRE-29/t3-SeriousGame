@@ -1,6 +1,9 @@
 package controleur;
 
+import modele.jeu.ConfigurationJeu;
 import modele.jeu.Partie;
+import modele.navire.TypeNavire;
+import vue.EcranConfiguration;
 import vue.FenetrePrincipale;
 import vue.EcranFinPartie;
 import javax.swing.*;
@@ -10,7 +13,7 @@ public class MainGUI {
     private static FenetrePrincipale fenetre;
     private static Partie partie;
     private static ControleurJeu controleurJeu;
-    private static ControleurPlacement controleurPlacement; // Référence gardée
+    private static ControleurPlacement controleurPlacement;
 
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
@@ -27,49 +30,56 @@ public class MainGUI {
     }
 
     private static void allerVersPlacement() {
-        // 1. Création Modèle
-        int taille = (fenetre.getEcranConfiguration() != null)
-                ? fenetre.getEcranConfiguration().getTailleGrille()
-                : 10;
+        // 1. Récupération des paramètres de l'IHM
+        EcranConfiguration ecranConfig = fenetre.getEcranConfiguration();
+        int taille = 10;
+        boolean modeIle = false;
 
-        if (partie == null) {
-            partie = new Partie(taille);
+        ConfigurationJeu config;
+
+        if (ecranConfig != null) {
+            taille = ecranConfig.getTailleGrille();
+            modeIle = ecranConfig.isModeIle();
+
+            config = new ConfigurationJeu(taille, modeIle);
+
+            // Remplissage D2 (Nombres de navires)
+            config.setNbNavire(TypeNavire.PORTE_AVION, ecranConfig.getNbPorteAvion());
+            config.setNbNavire(TypeNavire.CROISEUR, ecranConfig.getNbCroiseur());
+            config.setNbNavire(TypeNavire.CONTRE_TORPILLEUR, ecranConfig.getNbContreTorpilleur());
+            config.setNbNavire(TypeNavire.SOUS_MARIN, ecranConfig.getNbSousMarin());
+            config.setNbNavire(TypeNavire.TORPILLEUR, ecranConfig.getNbTorpilleur());
+        } else {
+            config = new ConfigurationJeu(10, false); // Défaut
         }
 
-        // On s'assure que la grille est vide au départ
+        // 2. Création de la Partie
+        partie = new Partie(config);
         partie.getJoueurHumain().getGrille().reinitialiser();
         partie.getJoueurHumain().viderNavires();
 
-        // 2. Initialisation Vue Placement
-        fenetre.initialiserEcranPlacement(partie.getJoueurHumain().getGrille());
+        // 3. Initialisation Vue Placement
+        fenetre.initialiserEcranPlacement(partie.getJoueurHumain().getGrille(), config);
 
-        // 3. >>> CONNEXION DU CONTROLEUR <<< (C'était le point manquant)
+        // 4. Création du Contrôleur (CORRECTION ICI : Ajout de config)
         controleurPlacement = new ControleurPlacement(
                 partie.getJoueurHumain(),
                 fenetre.getEcranPlacement(),
-                fenetre
+                fenetre,
+                config // <--- L'argument manquant était ici
         );
 
-        // Définir ce qui se passe quand on clique sur VALIDER dans l'écran de placement
         controleurPlacement.setOnPlacementValide(() -> lancerPartie());
-
-        // 4. Affichage
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_PLACEMENT);
     }
 
     private static void lancerPartie() {
-        if (partie == null) partie = new Partie(10); // Fallback debug
-
-        // Si le joueur n'a pas placé ses bateaux (ex: debug), on génère auto
-        if (partie.getJoueurHumain().getNavires().isEmpty()) {
-            partie.getJoueurHumain().placerFlotteAleatoire();
+        if (partie == null) {
+            partie = new Partie(new ConfigurationJeu(10, false));
         }
 
-        // Placement IA toujours auto
-        partie.getOrdi().placerFlotteAleatoire();
-        partie.getOrdi().placerPiegesAleatoire();
+        partie.demarrerPartie();
 
-        // Init Vue Jeu
         fenetre.initialiserEcranJeu(
                 partie.getJoueurHumain().getGrille(),
                 partie.getOrdi().getGrille()
@@ -82,9 +92,6 @@ public class MainGUI {
 
         configurerBoutonsFinPartie();
         fenetre.afficherEcran(FenetrePrincipale.ECRAN_JEU);
-
-        // Démarrage (sans replacer les bateaux du joueur humain)
-        partie.demarrerPartieSansPlacement();
     }
 
     private static void configurerBoutonsFinPartie() {
