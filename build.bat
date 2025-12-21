@@ -9,7 +9,7 @@ echo.
 javac -version >nul 2>&1
 if %ERRORLEVEL% NEQ 0 (
     echo ❌ JDK non trouvé.
-    echo    Installez Java : https://adoptium.net/
+    echo    Installez Java : https://openjdk.org/
     pause
     exit /b 1
 )
@@ -34,7 +34,7 @@ if %COMPILE_ERROR% NEQ 0 (
 
 :: Créer le JAR
 echo Création du JAR...
-echo Main-Class: Main > manifest.txt
+echo MainGUI-Class: Main > manifest.txt
 jar cfm BatailleNavale.jar manifest.txt -C bin . >nul 2>&1
 del manifest.txt
 

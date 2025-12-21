@@ -8,7 +8,7 @@ echo ""
 # Vérifier Java
 if ! command -v javac &> /dev/null; then
     echo "❌ JDK non trouvé."
-    echo "   Installez Java : https://adoptium.net/"
+    echo "   Installez Java : sudo apt install openjdk-17-jdk"
     exit 1
 fi
 
@@ -27,7 +27,7 @@ fi
 
 # Créer le JAR
 echo "Création du JAR..."
-echo "Main-Class: Main" > manifest.txt
+echo "MainGUI-Class: Main" > manifest.txt
 jar cfm BatailleNavale.jar manifest.txt -C bin . 2>/dev/null
 rm manifest.txt
 
