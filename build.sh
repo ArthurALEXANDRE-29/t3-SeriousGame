@@ -18,7 +18,8 @@ echo ""
 # Compilation
 echo "Compilation..."
 mkdir -p bin
-find code -name "*.java" -print | xargs javac -d bin -cp code 2>&1
+# Compilation de tous les fichiers .java trouvés dans le dossier code
+find code -name "*.java" -print | xargs javac -d bin -sourcepath code/src 2>&1
 
 if [ $? -ne 0 ]; then
     echo "❌ Erreur de compilation"
@@ -27,7 +28,7 @@ fi
 
 # Créer le JAR
 echo "Création du JAR..."
-echo "MainGUI-Class: Main" > manifest.txt
+echo "Main-Class: controleur.MainGUI" > manifest.txt
 jar cfm BatailleNavale.jar manifest.txt -C bin . 2>/dev/null
 rm manifest.txt
 

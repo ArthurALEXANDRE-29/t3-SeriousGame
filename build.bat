@@ -21,8 +21,11 @@ echo.
 echo Compilation...
 if not exist bin mkdir bin
 
+:: Récupère tous les fichiers .java dans le dossier code
 dir /s /B code\*.java > sources.txt
-javac -d bin -cp code @sources.txt 2>&1
+
+
+javac -d bin -sourcepath code/src @sources.txt 2>&1
 set COMPILE_ERROR=%ERRORLEVEL%
 del sources.txt
 
@@ -32,9 +35,9 @@ if %COMPILE_ERROR% NEQ 0 (
     exit /b 1
 )
 
-:: Créer le JAR
+
 echo Création du JAR...
-echo MainGUI-Class: Main > manifest.txt
+echo Main-Class: controleur.MainGUI> manifest.txt
 jar cfm BatailleNavale.jar manifest.txt -C bin . >nul 2>&1
 del manifest.txt
 
