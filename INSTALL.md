@@ -6,7 +6,7 @@ Guide d'installation simple pour compiler et lancer le jeu.
 
 **Java Development Kit (JDK) 17 ou supérieur**
 
-- Téléchargement : https://adoptium.net/
+- Téléchargement : `sudo apt install openjdk-17-jdk`
 - Vérification : ouvrez un terminal et tapez `java -version`
 
 ---
@@ -28,13 +28,6 @@ chmod +x build.sh
 # 4. Jouer
 java -jar BatailleNavale.jar
 ```
-
-### Windows
-
-1. **Cloner ou télécharger** le projet depuis GitHub
-2. **Ouvrir** le dossier `Bataille-Navale`
-3. **Double-cliquer** sur `build.bat`
-4. **Double-cliquer** sur `BatailleNavale.jar` pour jouer
 
 ---
 
@@ -60,7 +53,6 @@ Bataille-Navale/
 ├── img/                    # Images du jeu
 ├── bin/                    # Fichiers compilés (généré)
 ├── build.sh                # Script compilation Linux
-├── build.bat               # Script compilation Windows
 ├── BatailleNavale.jar      # JAR exécutable (généré)
 ├── README.md
 └── INSTALL.md
@@ -70,8 +62,8 @@ Bataille-Navale/
 
 ## Contributeurs
 
-- Arthur ALEXANDRE
-- Andy PHAN
+- [Arthur ALEXANDRE](https://git.unistra.fr/a.alexandre) 
+- [Andy PHAN](https://git.unistra.fr/andy.phan)
 
 ## Licence
 
