@@ -1,0 +1,700 @@
+@startuml Bataille Navale
+
+skinparam classAttributeIconSize 0
+skinparam classFontStyle bold
+skinparam style strictuml
+hide empty members
+
+
+' ============================================================================
+' PACKAGE MODELE
+' ============================================================================
+package modele {
+
+    ' --- Interface Observateur ---
+    interface Observateur <<interface>> {
+        + miseAJourGrilles()
+        + miseAJourMessage(message :  String)
+        + miseAJourStats(tour : Integer, tirsJoueurEau : Integer, tirsOrdiEau : Integer, malusTornade : Integer, stockBombe : Integer, stockSonar :  Integer, sonarUtilisable : Boolean)
+        + finDePartie(message : String, aGagne : Boolean)
+    }
+
+    ' --- Classe Coordonnee ---
+    class Coordonnee {
+        - x : Integer
+        - y : Integer
+        + Coordonnee(x : Integer, y : Integer)
+        + getX() : Integer
+        + getY() : Integer
+        + equals(autre : Object) : Boolean
+        + hashCode() : Integer
+        + toString() : String
+    }
+
+    ' ========================================================================
+    ' SOUS-PACKAGE modele.jeu
+    ' ========================================================================
+    package jeu {
+
+        ' --- Enum EtatCase ---
+        enum EtatCase <<enumeration>> {
+            EAU
+            NAV_INTACT
+            NAV_TOUCHE
+            NAV_COULE
+            TIR_MANQUE
+            ILE
+            ILE_FOUILLE_VIDE
+            ILE_FOUILLE_ARME
+        }
+
+        ' --- Enum ResultatTir ---
+        enum ResultatTir <<enumeration>> {
+            MANQUE
+            TOUCHE
+            COULE
+        }
+
+        ' --- Classe abstraite ElementGrille ---
+        abstract class ElementGrille {
+            # coordonnee : Coordonnee
+            + ElementGrille(coordonnee : Coordonnee)
+            + getCoordonnee() : Coordonnee
+            + {abstract} getType() : String
+        }
+
+        ' --- Classe Case ---
+        class Case {
+            - etat : EtatCase
+            - contenu : ElementGrille
+            + Case()
+            + getEtat() : EtatCase
+            + setEtat(etat : EtatCase)
+            + getContenu() : ElementGrille
+            + setContenu(contenu : ElementGrille)
+            + estLibre() : Boolean
+        }
+
+        ' --- Classe Grille ---
+        class Grille {
+            - taille : Integer
+            - {static} ILE_DEBUT :  Integer
+            - {static} ILE_FIN : Integer
+            + Grille(taille : Integer)
+            + getTaille() : Integer
+            + getCase(c :  Coordonnee) : Case
+            + estDansGrille(c : Coordonnee) : Boolean
+            + peutPlacer(taille : Integer, debut :  Coordonnee, vertical : Boolean) : Boolean
+            + placerNavire(navire :  Navire, debut :  Coordonnee, vertical : Boolean) : Boolean
+            + placerPiege(piege :  Piege, c : Coordonnee) : Boolean
+            + recevoirTir(c :  Coordonnee) : ResultatTir
+            + activerModeIle()
+            + reinitialiser()
+        }
+
+        ' --- Classe ConfigurationJeu ---
+        class ConfigurationJeu {
+            - tailleGrille :  Integer
+            - modeIle : Boolean
+            + ConfigurationJeu(tailleGrille : Integer, modeIle : Boolean)
+            + getTailleGrille() : Integer
+            + isModeIle() : Boolean
+            + getNbNavire(type : TypeNavire) : Integer
+            + setNbNavire(type : TypeNavire, nb : Integer)
+        }
+
+        ' --- Classe Inventaire ---
+        class Inventaire {
+            - stockBombe : Integer
+            - stockSonar : Integer
+            + Inventaire()
+            + getStockBombe() : Integer
+            + getStockSonar() : Integer
+            + setStockBombe(stock : Integer)
+            + setStockSonar(stock :  Integer)
+            + utiliserBombe() : Boolean
+            + utiliserSonar() : Boolean
+        }
+
+        ' --- Classe Partie ---
+        class Partie {
+            - config : ConfigurationJeu
+            - joueurHumain : Joueur
+            - ordi : Joueur
+            - numeroTour : Integer
+            - tirsJoueurDansEau : Integer
+            - tirsOrdiDansEau :  Integer
+            - enCours : Boolean
+            - malusTornadeJoueur : Integer
+            + Partie(config :  ConfigurationJeu)
+            + getConfig() : ConfigurationJeu
+            + getJoueurHumain() : Joueur
+            + getOrdi() : Joueur
+            + getNumeroTour() : Integer
+            + getTirsJoueurDansEau() : Integer
+            + getTirsOrdiDansEau() : Integer
+            + estEnCours() : Boolean
+            + demarrerPartie()
+            + jouerCoup(cible : Coordonnee, arme : TypeArme)
+            + abonner(obs : Observateur)
+            + desabonner(obs : Observateur)
+            + forcerMiseAJourVues()
+            - notifierGrilles()
+            - notifierMessage(msg : String)
+            - notifierStats()
+            - notifierFinPartie(msg : String, aGagne : Boolean)
+        }
+    }
+
+    ' ========================================================================
+    ' SOUS-PACKAGE modele. navire
+    ' ========================================================================
+    package navire {
+
+        ' --- Enum TypeNavire ---
+        enum TypeNavire <<enumeration>> {
+            PORTE_AVION
+            CROISEUR
+            CONTRE_TORPILLEUR
+            SOUS_MARIN
+            TORPILLEUR
+            --
+            - taille : Integer
+            + getTaille() : Integer
+        }
+
+        ' --- Classe abstraite Navire ---
+        abstract class Navire {
+            - type : TypeNavire
+            - pointsDeVie : Integer
+            - orientationVerticale : Boolean
+            + Navire(type : TypeNavire)
+            + setPosition(c : Coordonnee, vertical : Boolean)
+            + toucher()
+            + estCoule() : Boolean
+            + getTaille() : Integer
+            + isVertical() : Boolean
+            + getType() : String
+        }
+
+        ' --- Classes concrètes de navires ---
+        class PorteAvion {
+            + PorteAvion()
+        }
+
+        class Croiseur {
+            + Croiseur()
+        }
+
+        class ContreTorpilleur {
+            + ContreTorpilleur()
+        }
+
+        class SousMarin {
+            + SousMarin()
+        }
+
+        class Torpilleur {
+            + Torpilleur()
+        }
+    }
+
+    ' ========================================================================
+    ' SOUS-PACKAGE modele. piege
+    ' ========================================================================
+    package piege {
+
+        ' --- Classe abstraite Piege ---
+        abstract class Piege {
+            + Piege(coordonnee : Coordonnee)
+            + {abstract} declencher() : Boolean
+            + {abstract} getNom() : String
+            + getType() : String
+        }
+
+        ' --- Classe TrouNoir ---
+        class TrouNoir {
+            + TrouNoir(coordonnee :  Coordonnee)
+            + getType() : String
+            + getNom() : String
+            + declencher() : Boolean
+        }
+
+        ' --- Classe Tornade ---
+        class Tornade {
+            - {static} TOURS_EFFET : Integer
+            + Tornade(coordonnee :  Coordonnee)
+            + getType() : String
+            + declencher() : Boolean
+            + getNom() : String
+            + modifierCoordonnees(originale : Coordonnee, tailleGrille :  Integer) : Coordonnee
+            + getToursEffet() : Integer
+        }
+    }
+
+    ' ========================================================================
+    ' SOUS-PACKAGE modele.arme
+    ' ========================================================================
+    package arme {
+
+        ' --- Enum TypeArme ---
+        enum TypeArme <<enumeration>> {
+            MISSILE
+            BOMBE
+            SONAR
+        }
+
+        ' --- Interface Arme ---
+        interface Arme <<interface>> {
+            + getZoneImpact(cible : Coordonnee, tailleGrille :  Integer) : Coordonnee[*]
+            + utiliser(g : Grille, cible : Coordonnee) : ResultatTir
+        }
+
+        ' --- Classe MissileStandard ---
+        class MissileStandard {
+            + getZoneImpact(cible : Coordonnee, tailleGrille : Integer) : Coordonnee[*]
+            + utiliser(g : Grille, cible :  Coordonnee) : ResultatTir
+        }
+
+        ' --- Classe Bombe ---
+        class Bombe {
+            + getZoneImpact(cible : Coordonnee, tailleGrille : Integer) : Coordonnee[*]
+            - ajouterSiValide(zone : Coordonnee[*], x : Integer, y :  Integer, taille : Integer)
+            + utiliser(g : Grille, cible :  Coordonnee) : ResultatTir
+        }
+
+        ' --- Classe Sonar ---
+        class Sonar {
+            + getZoneImpact(cible : Coordonnee, tailleGrille : Integer) : Coordonnee[*]
+            + utiliser(g :  Grille, cible : Coordonnee) : ResultatTir
+            + sonder(g : Grille, cible : Coordonnee) : Integer
+        }
+    }
+
+    ' ========================================================================
+    ' SOUS-PACKAGE modele. joueur
+    ' ========================================================================
+    package joueur {
+
+        ' --- Interface StrategieTir ---
+        interface StrategieTir <<interface>> {
+            + choisirCible(grilleAdverse : Grille) : Coordonnee
+            + retourTir(c : Coordonnee, resultat : ResultatTir)
+        }
+
+        ' --- Classe StrategieAleatoire ---
+        class StrategieAleatoire {
+            - rand : Random
+            + choisirCible(grilleAdverse : Grille) : Coordonnee
+            + retourTir(c :  Coordonnee, resultat : ResultatTir)
+            - estDejaVisee(g : Grille, x : Integer, y :  Integer) : Boolean
+        }
+
+        ' --- Classe StrategieIntelligente ---
+        class StrategieIntelligente {
+            - rand : Random
+            + choisirCible(grilleAdverse : Grille) : Coordonnee
+            + retourTir(c : Coordonnee, resultat : ResultatTir)
+            - ajouterVoisins(c : Coordonnee)
+            - estTirable(g : Grille, c : Coordonnee) : Boolean
+        }
+
+        ' --- Classe Joueur ---
+        class Joueur {
+            - nom :  String
+            - grille : Grille
+            - inventaire : Inventaire
+            - strategie : StrategieTir
+            + Joueur(nom : String, tailleGrille :  Integer)
+            + getNom() : String
+            + getGrille() : Grille
+            + getNavires() : Navire[*]
+            + getInventaire() : Inventaire
+            + getStrategie() : StrategieTir
+            + setStrategie(strategie : StrategieTir)
+            + ajouterNavire(n :  Navire)
+            + viderNavires()
+            + aPerdu() : Boolean
+            + aSousMarinVivant() : Boolean
+            + placerFlotteAleatoire(config : ConfigurationJeu)
+            + placerPiegesAleatoire()
+            + choisirCible(grilleAdverse : Grille) : Coordonnee
+            + retourTir(c :  Coordonnee, resultat : ResultatTir)
+        }
+    }
+}
+
+' ============================================================================
+' PACKAGE VUE
+' ============================================================================
+package vue {
+
+    ' --- Classe FenetrePrincipale ---
+    class FenetrePrincipale {
+        - {static} ECRAN_CONFIGURATION : String
+        - {static} ECRAN_PLACEMENT : String
+        - {static} ECRAN_JEU : String
+        - {static} ECRAN_FIN : String
+        - cardLayout : CardLayout
+        - conteneurPrincipal : JPanel
+        + FenetrePrincipale()
+        + initialiserEcranPlacement(grilleJoueur : Grille, config : ConfigurationJeu)
+        + mettreAJourEcranPlacement(nouvelleGrille : Grille)
+        + initialiserEcranJeu(gJoueur : Grille, gAdversaire : Grille, modeIle : Boolean)
+        + afficherEcran(nomEcran : String)
+        + afficherFinPartie(victoire : Boolean, stats : String)
+        + getEcranConfiguration() : EcranConfiguration
+        + getEcranPlacement() : EcranPlacement
+        + getEcranJeu() : EcranJeu
+        + getEcranFinPartie() : EcranFinPartie
+    }
+
+    ' --- Classe EcranConfiguration ---
+    class EcranConfiguration {
+        - spinnerTaille : JSpinner
+        - checkModeIle : JCheckBox
+        - spinnerPorteAvion : JSpinner
+        - spinnerCroiseur : JSpinner
+        - spinnerContreTorpilleur : JSpinner
+        - spinnerSousMarin :  JSpinner
+        - spinnerTorpilleur : JSpinner
+        - btnValider : JButton
+        + EcranConfiguration()
+        + getTailleGrille() : Integer
+        + isModeIle() : Boolean
+        + getNbPorteAvion() : Integer
+        + getNbCroiseur() : Integer
+        + getNbContreTorpilleur() : Integer
+        + getNbSousMarin() : Integer
+        + getNbTorpilleur() : Integer
+        + getBtnValider() : JButton
+    }
+
+    ' --- Interface PlacementListener ---
+    interface PlacementListener <<interface>> {
+        + onPlacerNavire(x : Integer, y :  Integer, type : TypeNavire, vertical : Boolean)
+        + onPlacerPiege(x : Integer, y :  Integer, typePiege : String)
+        + onPlacementAleatoire()
+        + onValiderPlacement()
+        + onReinitialiser()
+    }
+
+    ' --- Classe EcranPlacement ---
+    class EcranPlacement {
+        - config : ConfigurationJeu
+        - grilleJoueur : Grille
+        - listener : PlacementListener
+        - radioManuel : JRadioButton
+        - radioAleatoire : JRadioButton
+        - btnValider : JButton
+        - btnChangerOrientation : JButton
+        - navireSelectionne : TypeNavire
+        - piegeSelectionne :  String
+        - orientationVerticale : Boolean
+        + EcranPlacement(grilleJoueur : Grille, config : ConfigurationJeu)
+        + setPlacementListener(listener : PlacementListener)
+        + setGrille(grille : Grille)
+        + navirePlaceAvecSucces(type : TypeNavire)
+        + piegePlaceAvecSucces(type : String)
+        + placementEchoue(raison : String)
+        + tousNaviresPlaces()
+        + miseAJourGrilles()
+        + miseAJourMessage(m : String)
+        + finDePartie(m : String, g : Boolean)
+        + miseAJourStats(t : Integer, j : Integer, o : Integer, m :  Integer, b : Integer, s : Integer, su : Boolean)
+    }
+
+    ' --- Classe EcranJeu ---
+    class EcranJeu {
+        - mainPanel : JPanel
+        - lblMessage : JLabel
+        - zoneHistorique : JTextArea
+        - btnMissile : JButton
+        - btnBombe : JButton
+        - btnSonar : JButton
+        - lblTour : JLabel
+        - lblTirsJoueurEau :  JLabel
+        - lblTirsOrdiEau : JLabel
+        - lblMalusTornade : JLabel
+        - modeIle : Boolean
+        + EcranJeu(gJoueur :  Grille, gAdversaire : Grille)
+        + EcranJeu(gJoueur : Grille, gAdversaire :  Grille, modeIle : Boolean)
+        + selectionnerArmeUI(type : TypeArme)
+        + setMessage(msg : String)
+        + getBtnMissile() : JButton
+        + getBtnBombe() : JButton
+        + getBtnSonar() : JButton
+        + getVueGrilleAdversaire() : PanneauGrille
+        + getMainPanel() : JPanel
+        + miseAJourGrilles()
+        + miseAJourMessage(nouveauMessage : String)
+        + miseAJourStats(tour : Integer, tirsJoueur : Integer, tirsOrdi : Integer, malusTornade : Integer, stockBombe :  Integer, stockSonar : Integer, sonarUtilisable : Boolean)
+        + finDePartie(messageFin : String, aGagne : Boolean)
+    }
+
+    ' --- Classe EcranFinPartie ---
+    class EcranFinPartie {
+        - lblResultat : JLabel
+        - lblStats : JLabel
+        - btnRejouer : JButton
+        - btnQuitter : JButton
+        + EcranFinPartie()
+        + afficherVictoire(stats : String)
+        + afficherDefaite(stats :  String)
+        + getBtnRejouer() : JButton
+        + getBtnQuitter() : JButton
+    }
+
+    ' --- Interface EcouteurClic ---
+    interface EcouteurClic <<interface>> {
+        + onClic(x : Integer, y : Integer)
+    }
+
+    ' --- Classe PanneauGrille ---
+    class PanneauGrille {
+        - grille :  Grille
+        - cacheBateaux : Boolean
+        - modeIle : Boolean
+        - ecouteur : EcouteurClic
+        - {static} TAILLE_CASE : Integer
+        + PanneauGrille(grille : Grille, cacheBateaux : Boolean)
+        + setModeIle(modeIle : Boolean)
+        + setEcouteurClic(ecouteur : EcouteurClic)
+        + setGrille(grille : Grille)
+        # paintComponent(g : Graphics)
+        - dessinerCase(g2d : Graphics2D, x : Integer, y : Integer)
+        - determinerCouleur(laCase : Case, etat : EtatCase, x : Integer, y :  Integer) : Color
+        - dessinerSymboles(g2d :  Graphics2D, laCase : Case, etat : EtatCase, x : Integer, y : Integer)
+    }
+
+    ' --- Classe PanneauGrillePlacement ---
+    class PanneauGrillePlacement {
+        - grille : Grille
+        - modeIle : Boolean
+        - ecouteur : EcouteurClic
+        - previewX : Integer
+        - previewY : Integer
+        - previewTaille : Integer
+        - previewVertical : Boolean
+        - previewValide : Boolean
+        + PanneauGrillePlacement(grille : Grille)
+        + setModeIle(modeIle : Boolean)
+        + setEcouteurClic(ecouteur : EcouteurClic)
+        + setPreview(taille : Integer, vertical : Boolean)
+        + clearPreview()
+        + setGrille(nouvelleGrille : Grille)
+        # paintComponent(g :  Graphics)
+        - dessinerPreview(g2d : Graphics2D)
+    }
+}
+
+' ============================================================================
+' PACKAGE CONTROLEUR
+' ============================================================================
+package controleur {
+
+    ' --- Classe MainGUI ---
+    class MainGUI {
+        - {static} fenetre : FenetrePrincipale
+        - {static} partie : Partie
+        - {static} controleurJeu : ControleurJeu
+        - {static} controleurPlacement : ControleurPlacement
+        + {static} main(args : String[*])
+        - {static} allerVersPlacement()
+        - {static} creerConfiguration() : ConfigurationJeu
+        - {static} lancerPartie()
+        - {static} configurerBoutonsFinPartie()
+        - {static} rejouerPartie()
+    }
+
+    ' --- Classe ControleurPlacement ---
+    class ControleurPlacement {
+        - joueur : Joueur
+        - grille : Grille
+        - vue : EcranPlacement
+        - config : ConfigurationJeu
+        - onPlacementValide :  Runnable
+        + ControleurPlacement(joueur : Joueur, vue : EcranPlacement, fenetre : FenetrePrincipale, config : ConfigurationJeu)
+        + setOnPlacementValide(onPlacementValide :  Runnable)
+        + onPlacerNavire(x : Integer, y : Integer, type : TypeNavire, vertical : Boolean)
+        + onPlacerPiege(x : Integer, y : Integer, typePiege : String)
+        + onPlacementAleatoire()
+        + onValiderPlacement()
+        + onReinitialiser()
+        - estDansIle(x : Integer, y :  Integer) : Boolean
+        - chevaucheIle(startX : Integer, startY : Integer, taille : Integer, vertical : Boolean) : Boolean
+        - creerNavire(type : TypeNavire) : Navire
+        - creerPiege(typePiege : String, coordonnee : Coordonnee) : Piege
+    }
+
+    ' --- Classe ControleurJeu ---
+    class ControleurJeu {
+        - partie : Partie
+        - vue : EcranJeu
+        - fenetre : FenetrePrincipale
+        - armeSelectionnee : TypeArme
+        + ControleurJeu(partie : Partie, vue : EcranJeu, fenetre : FenetrePrincipale)
+        - initialiserListeners()
+        - configurerBoutonArme(bouton : JButton, type : TypeArme, message : String)
+        - jouerCoup(x : Integer, y :  Integer)
+        - afficherFinPartie()
+        - genererStatistiques() : String
+    }
+}
+
+' ============================================================================
+' RELATIONS - HERITAGE
+' ============================================================================
+
+' Héritage ElementGrille
+ElementGrille <|-- Navire
+ElementGrille <|-- Piege
+
+' Héritage Navire
+Navire <|-- PorteAvion
+Navire <|-- Croiseur
+Navire <|-- ContreTorpilleur
+Navire <|-- SousMarin
+Navire <|-- Torpilleur
+
+' Héritage Piege
+Piege <|-- TrouNoir
+Piege <|-- Tornade
+
+' Implémentation interfaces
+Arme <|..  MissileStandard
+Arme <|..  Bombe
+Arme <|..  Sonar
+
+StrategieTir <|.. StrategieAleatoire
+StrategieTir <|.. StrategieIntelligente
+
+Observateur <|.. EcranJeu
+Observateur <|.. EcranPlacement
+
+PlacementListener <|.. ControleurPlacement
+
+' ============================================================================
+' RELATIONS - COMPOSITIONS (losange plein)
+' ============================================================================
+
+' Grille est composée de Cases
+Grille *-- "taille * taille" Case :  "est composée de >"
+
+' Partie est composée des joueurs
+Partie *-- "1" Joueur :  "< possède (humain)"
+Partie *-- "1" Joueur :  "possède (ordi) >"
+
+' FenetrePrincipale est composée des écrans
+FenetrePrincipale *-- "1" EcranConfiguration : "contient >"
+FenetrePrincipale *-- "1" EcranPlacement : "contient >"
+FenetrePrincipale *-- "1" EcranJeu : "contient >"
+FenetrePrincipale *-- "1" EcranFinPartie : "contient >"
+
+' Joueur est composé d'un Inventaire
+Joueur *-- "1" Inventaire : "possède >"
+
+' ============================================================================
+' RELATIONS - AGREGATIONS (losange vide)
+' ============================================================================
+
+' Partie agrège des observateurs
+Partie o-- "*" Observateur :  "notifie >"
+
+' Joueur agrège des navires
+Joueur o-- "*" Navire : "possède >"
+
+' ============================================================================
+' RELATIONS - ASSOCIATIONS SIMPLES
+' ============================================================================
+
+' Partie utilise ConfigurationJeu
+Partie --> "1" ConfigurationJeu : "utilise >"
+
+' Case contient un ElementGrille
+Case --> "0..1" ElementGrille : "contient >"
+Case --> "1" EtatCase : "a pour état >"
+
+' Joueur possède une Grille
+Joueur --> "1" Grille :  "joue sur >"
+
+' Joueur peut avoir une stratégie (pour l'IA)
+Joueur --> "0..1" StrategieTir :  "utilise >"
+
+' Navire a un TypeNavire
+Navire --> "1" TypeNavire : "est de type >"
+
+' ElementGrille a une Coordonnee
+ElementGrille --> "1" Coordonnee : "est positionné à >"
+
+' ConfigurationJeu référence TypeNavire
+ConfigurationJeu --> "*" TypeNavire :  "configure >"
+
+' EcranPlacement utilise PanneauGrillePlacement
+EcranPlacement --> "1" PanneauGrillePlacement : "affiche >"
+EcranPlacement --> "1" ConfigurationJeu : "utilise >"
+
+' EcranJeu utilise PanneauGrille
+EcranJeu --> "2" PanneauGrille : "affiche >"
+
+' Panneaux affichent une Grille
+PanneauGrille --> "1" Grille : "affiche >"
+PanneauGrillePlacement --> "1" Grille : "affiche >"
+
+' Panneaux utilisent EcouteurClic
+PanneauGrille --> "0..1" EcouteurClic :  "notifie >"
+PanneauGrillePlacement --> "0..1" EcouteurClic : "notifie >"
+
+' EcranPlacement utilise PlacementListener
+EcranPlacement --> "0..1" PlacementListener : "notifie >"
+
+' ============================================================================
+' RELATIONS - CONTROLEUR
+' ============================================================================
+
+' MainGUI coordonne tout
+MainGUI --> "1" FenetrePrincipale : "gère >"
+MainGUI --> "1" Partie : "gère >"
+MainGUI --> "0..1" ControleurJeu : "utilise >"
+MainGUI --> "0..1" ControleurPlacement :  "utilise >"
+
+' ControleurPlacement
+ControleurPlacement --> "1" Joueur : "contrôle >"
+ControleurPlacement --> "1" Grille : "modifie >"
+ControleurPlacement --> "1" EcranPlacement :  "met à jour >"
+ControleurPlacement --> "1" ConfigurationJeu : "utilise >"
+
+' ControleurJeu
+ControleurJeu --> "1" Partie : "contrôle >"
+ControleurJeu --> "1" EcranJeu :  "met à jour >"
+ControleurJeu --> "1" FenetrePrincipale : "utilise >"
+ControleurJeu --> "1" TypeArme : "sélectionne >"
+
+' ============================================================================
+' CLASSES INTERNES (imbriquées)
+' ============================================================================
+
+EcranPlacement +-- PlacementListener
+PanneauGrille +-- EcouteurClic
+
+' ============================================================================
+' NOTES - PATRONS DE CONCEPTION
+' ============================================================================
+
+note "Pattern Observateur\nPartie notifie les vues\ndes changements d'état" as N1
+Partie ..  N1
+N1 ..  Observateur
+
+note "Pattern Strategy\nPermet de changer\nl'algorithme de tir de l'IA\nvia setStrategie()" as N2
+Joueur .. N2
+N2 .. StrategieTir
+
+note "Pattern MVC\nSéparation des responsabilités\nModèle - Vue - Contrôleur" as N3
+modele .. N3
+vue .. N3
+controleur .. N3
+
+note "Architecture\nInterface graphique Swing\navec CardLayout pour\nla navigation entre écrans" as N4
+FenetrePrincipale .. N4
+
+@enduml
