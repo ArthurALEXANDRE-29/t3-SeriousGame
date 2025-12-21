@@ -2,14 +2,14 @@ package vue;
 
 import modele.Observateur;
 import modele.arme.TypeArme;
-import modele.jeu. Grille;
+import modele.jeu.Grille;
 
 import javax.swing.*;
 import java.awt.*;
 
 /**
  * Écran principal de jeu.
- * Affiche les deux grilles, l'historique et les boutons d'armes.
+ * Affiche les deux grilles, l'historique, les statistiques et les boutons d'armes.
  *
  * @version 1.0
  */
@@ -32,6 +32,14 @@ public class EcranJeu implements Observateur {
     private JButton btnSonar;
     private PanneauGrille vueGrilleJoueur;
     private PanneauGrille vueGrilleAdversaire;
+
+    // Champs pour les statistiques
+    private JLabel lblTour;
+    private JLabel lblTirsJoueurEau;
+    private JLabel lblTirsOrdiEau;
+    private JLabel lblMalusTornade;
+
+    // Champs requis par le fichier . form (pour compatibilité NetBeans)
     private JPanel conteneurGrilleJoueur;
     private JPanel conteneurGrilleAdversaire;
     private JPanel conteneurGrilles;
@@ -56,7 +64,7 @@ public class EcranJeu implements Observateur {
      * @param modeIle true si mode île actif
      */
     public EcranJeu(Grille gJoueur, Grille gAdversaire, boolean modeIle) {
-        this. modeIle = modeIle;
+        this.modeIle = modeIle;
         creerInterface(gJoueur, gAdversaire);
     }
 
@@ -70,8 +78,17 @@ public class EcranJeu implements Observateur {
         // Message en haut
         creerZoneMessage();
 
+        // Panneau central (grilles + stats)
+        JPanel panelCentre = new JPanel(new BorderLayout(10, 0));
+
         // Grilles au centre
         creerZoneGrilles(gJoueur, gAdversaire);
+        panelCentre. add(conteneurGrilles, BorderLayout.CENTER);
+
+        // Statistiques à gauche
+        panelCentre. add(creerPanelStatistiques(), BorderLayout. WEST);
+
+        mainPanel.add(panelCentre, BorderLayout.CENTER);
 
         // Historique à droite
         mainPanel.add(creerZoneHistorique(), BorderLayout.EAST);
@@ -96,25 +113,94 @@ public class EcranJeu implements Observateur {
      * Crée la zone des grilles.
      */
     private void creerZoneGrilles(Grille gJoueur, Grille gAdversaire) {
-        JPanel centreGrilles = new JPanel(new GridLayout(1, 2, 20, 0));
+        conteneurGrilles = new JPanel(new GridLayout(1, 2, 20, 0));
 
         // Grille du joueur
         vueGrilleJoueur = new PanneauGrille(gJoueur, false);
         vueGrilleJoueur.setModeIle(modeIle);
-        JPanel pJoueur = creerPanelGrille("MA FLOTTE", vueGrilleJoueur);
+        conteneurGrilleJoueur = creerPanelGrille("MA FLOTTE", vueGrilleJoueur);
 
         // Grille adverse
         vueGrilleAdversaire = new PanneauGrille(gAdversaire, true);
         vueGrilleAdversaire.setModeIle(modeIle);
-        JPanel pAdv = creerPanelGrille("RADAR ADVERSE", vueGrilleAdversaire);
+        conteneurGrilleAdversaire = creerPanelGrille("RADAR ADVERSE", vueGrilleAdversaire);
 
-        centreGrilles.add(pJoueur);
-        centreGrilles.add(pAdv);
-        mainPanel.add(centreGrilles, BorderLayout. CENTER);
+        conteneurGrilles. add(conteneurGrilleJoueur);
+        conteneurGrilles.add(conteneurGrilleAdversaire);
+    }
+
+    /**
+     * Crée le panneau des statistiques.
+     *
+     * @return Le panneau des statistiques
+     */
+    private JPanel creerPanelStatistiques() {
+        JPanel panel = new JPanel();
+        panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
+        panel.setBorder(BorderFactory.createTitledBorder("Statistiques"));
+        panel.setPreferredSize(new Dimension(180, 0));
+
+        // Tour actuel
+        lblTour = new JLabel("Tour :  1");
+        lblTour.setFont(new Font("Arial", Font.BOLD, 14));
+        lblTour.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(lblTour);
+        panel.add(Box. createVerticalStrut(10));
+
+        // Séparateur
+        panel.add(new JSeparator());
+        panel.add(Box.createVerticalStrut(10));
+
+        // Statistiques joueur
+        JLabel lblJoueur = new JLabel("👤 JOUEUR");
+        lblJoueur. setFont(new Font("Arial", Font. BOLD, 12));
+        lblJoueur.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(lblJoueur);
+        panel.add(Box.createVerticalStrut(5));
+
+        lblTirsJoueurEau = new JLabel("Tirs dans l'eau :  0");
+        lblTirsJoueurEau. setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(lblTirsJoueurEau);
+        panel.add(Box. createVerticalStrut(10));
+
+        // Séparateur
+        panel.add(new JSeparator());
+        panel.add(Box.createVerticalStrut(10));
+
+        // Statistiques ordi
+        JLabel lblOrdi = new JLabel("🤖 ORDINATEUR");
+        lblOrdi.setFont(new Font("Arial", Font.BOLD, 12));
+        lblOrdi. setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(lblOrdi);
+        panel.add(Box.createVerticalStrut(5));
+
+        lblTirsOrdiEau = new JLabel("Tirs dans l'eau : 0");
+        lblTirsOrdiEau.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(lblTirsOrdiEau);
+        panel.add(Box.createVerticalStrut(10));
+
+        // Séparateur
+        panel.add(new JSeparator());
+        panel.add(Box.createVerticalStrut(10));
+
+        // Malus tornade
+        lblMalusTornade = new JLabel("");
+        lblMalusTornade. setForeground(new Color(150, 0, 150));
+        lblMalusTornade.setFont(new Font("Arial", Font.BOLD, 12));
+        lblMalusTornade.setAlignmentX(Component.LEFT_ALIGNMENT);
+        panel.add(lblMalusTornade);
+
+        panel.add(Box. createVerticalGlue());
+
+        return panel;
     }
 
     /**
      * Crée un panel contenant une grille avec son titre.
+     *
+     * @param titre Le titre à afficher
+     * @param grille Le panneau de grille
+     * @return Le panel créé
      */
     private JPanel creerPanelGrille(String titre, PanneauGrille grille) {
         JPanel panel = new JPanel(new BorderLayout());
@@ -125,6 +211,8 @@ public class EcranJeu implements Observateur {
 
     /**
      * Crée la zone d'historique.
+     *
+     * @return Le composant scrollable contenant l'historique
      */
     private JScrollPane creerZoneHistorique() {
         zoneHistorique = new JTextArea(20, 20);
@@ -135,7 +223,7 @@ public class EcranJeu implements Observateur {
         zoneHistorique.setText("--- Historique ---\n");
 
         JScrollPane scroll = new JScrollPane(zoneHistorique);
-        scroll.setBorder(BorderFactory. createTitledBorder("Historique"));
+        scroll.setBorder(BorderFactory.createTitledBorder("Historique"));
         scroll.setPreferredSize(TAILLE_HISTORIQUE);
         return scroll;
     }
@@ -166,6 +254,10 @@ public class EcranJeu implements Observateur {
 
     /**
      * Crée un bouton d'arme.
+     *
+     * @param texte Le texte du bouton
+     * @param font La police à utiliser
+     * @return Le bouton créé
      */
     private JButton creerBoutonArme(String texte, Font font) {
         JButton btn = new JButton(texte);
@@ -176,6 +268,8 @@ public class EcranJeu implements Observateur {
 
     /**
      * Récupère une police compatible avec les emojis.
+     *
+     * @return Une police supportant les emojis
      */
     private Font getEmojiFont() {
         String[] fontNames = {"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Dialog"};
@@ -206,43 +300,76 @@ public class EcranJeu implements Observateur {
         }
 
         if (active != null && active.isEnabled()) {
-            active.setBorder(BorderFactory. createLineBorder(Color.RED, 3));
+            active. setBorder(BorderFactory. createLineBorder(Color.RED, 3));
             active. setBackground(new Color(220, 230, 255));
         }
     }
 
     /**
      * Réinitialise le style d'un bouton.
+     *
+     * @param btn Le bouton à réinitialiser
      */
     private void resetButtonStyle(JButton btn) {
         if (btn != null) {
-            btn. setBorder(UIManager.getBorder("Button.border"));
+            btn.setBorder(UIManager.getBorder("Button.border"));
             btn.setBackground(null);
         }
     }
 
     // ==================== IMPLEMENTATION OBSERVATEUR ====================
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void miseAJourGrilles() {
         if (vueGrilleJoueur != null) vueGrilleJoueur.repaint();
         if (vueGrilleAdversaire != null) vueGrilleAdversaire.repaint();
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void miseAJourMessage(String nouveauMessage) {
         if (lblMessage != null) {
             lblMessage. setText(nouveauMessage);
         }
         if (zoneHistorique != null) {
-            zoneHistorique.append("> " + nouveauMessage + "\n");
+            zoneHistorique. append("> " + nouveauMessage + "\n");
             zoneHistorique.setCaretPosition(zoneHistorique.getDocument().getLength());
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void miseAJourStats(int tour, int tirsJoueur, int tirsOrdi, int malusTornade,
                                int stockBombe, int stockSonar, boolean sonarUtilisable) {
+        // Mise à jour du tour
+        if (lblTour != null) {
+            lblTour.setText("Tour :  " + tour);
+        }
+
+        // Mise à jour des tirs dans l'eau
+        if (lblTirsJoueurEau != null) {
+            lblTirsJoueurEau.setText("Tirs dans l'eau : " + tirsJoueur);
+        }
+        if (lblTirsOrdiEau != null) {
+            lblTirsOrdiEau. setText("Tirs dans l'eau :  " + tirsOrdi);
+        }
+
+        // Mise à jour du malus tornade
+        if (lblMalusTornade != null) {
+            if (malusTornade > 0) {
+                lblMalusTornade.setText(EMOJI_TORNADE + " Malus :  " + malusTornade + " tours");
+            } else {
+                lblMalusTornade.setText("");
+            }
+        }
+
         // Mise à jour bouton Bombe
         if (btnBombe != null) {
             btnBombe.setText(EMOJI_BOMBE + " Bombe (" + stockBombe + ")");
@@ -253,20 +380,18 @@ public class EcranJeu implements Observateur {
         if (btnSonar != null) {
             if (! sonarUtilisable) {
                 btnSonar. setText(EMOJI_SONAR + " Sonar (HS)");
-                btnSonar.setEnabled(false);
+                btnSonar. setEnabled(false);
                 resetButtonStyle(btnSonar);
             } else {
                 btnSonar. setText(EMOJI_SONAR + " Sonar (" + stockSonar + ")");
-                btnSonar. setEnabled(stockSonar > 0);
+                btnSonar.setEnabled(stockSonar > 0);
             }
-        }
-
-        // Affichage malus tornade
-        if (malusTornade > 0 && lblMessage != null) {
-            lblMessage. setText(EMOJI_TORNADE + " MALUS (" + malusTornade + " tours) " + EMOJI_TORNADE);
         }
     }
 
+    /**
+     * {@inheritDoc}
+     */
     @Override
     public void finDePartie(String messageFin, boolean aGagne) {
         miseAJourMessage("--- FIN :  " + messageFin + " ---");
@@ -277,16 +402,40 @@ public class EcranJeu implements Observateur {
 
     // ==================== GETTERS ====================
 
+    /**
+     * Retourne le bouton Missile.
+     * @return Le bouton
+     */
     public JButton getBtnMissile() { return btnMissile; }
+
+    /**
+     * Retourne le bouton Bombe.
+     * @return Le bouton
+     */
     public JButton getBtnBombe() { return btnBombe; }
+
+    /**
+     * Retourne le bouton Sonar.
+     * @return Le bouton
+     */
     public JButton getBtnSonar() { return btnSonar; }
+
+    /**
+     * Retourne le panneau de la grille adverse.
+     * @return Le panneau de grille
+     */
     public PanneauGrille getVueGrilleAdversaire() { return vueGrilleAdversaire; }
+
+    /**
+     * Retourne le panneau principal.
+     * @return Le panneau principal
+     */
     public JPanel getMainPanel() { return mainPanel; }
 
     /**
      * Définit le message affiché.
      *
-     * @param msg Le message
+     * @param msg Le message à afficher
      */
     public void setMessage(String msg) {
         if (lblMessage != null) {
